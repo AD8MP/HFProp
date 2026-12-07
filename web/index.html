@@ -173,12 +173,12 @@ ol.steps li{margin:7px 0}
       <div id="liveTxt" class="muted small"></div>
     </div>
     <div class="row"><label class="cb"><input type="checkbox" id="esOn"> Sporadic-E cloud</label></div>
+    <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num" style="width:68px" step="100" min="0" max="25000"> <span id="esUnit">km</span></div>
     <div class="subhead">Optional F2 effects — each can be on or off</div>
     <div class="opt"><label class="cb" title="Daytime F2 is denser in local winter than in summer at mid-latitudes"><input type="checkbox" id="waOn"> F2 winter anomaly</label>
       <div class="muted small" id="waTxt"></div></div>
     <div class="opt"><label class="cb" title="F layer lifted and held up for a few hours after sunset; strongest near the magnetic equator (TEP)"><input type="checkbox" id="pseOn"> Post-sunset enhancement</label>
       <div class="muted small" id="pseTxt"></div></div>
-    <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num s" step="100" min="0" max="25000"> <span id="esUnit">km</span></div>
   </section>
 
   <section>
@@ -204,7 +204,7 @@ ol.steps li{margin:7px 0}
   <div id="viewWrap">
     <canvas id="view"></canvas>
     <div id="legend"></div>
-    <div id="hint">Scroll = zoom · drag = pan · drag the globe's rim left/right = rotate · double-click = re-fit · click a ray to select it</div>
+    <div id="hint">Scroll = zoom · drag = pan · drag the globe's rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it</div>
     <div id="busy">Tracing rays…</div>
   </div>
   <div id="bottom">
@@ -369,7 +369,7 @@ ol.steps li{margin:7px 0}
 <h2>2 · Fields and terminology</h2>
 <h3>Fields in the sidebar</h3>
 <dl class="dl">
-<dt>Save as / Recall</dt><dd>Name and store all current settings as a file in the <code>settings</code> folder beside the program; pick one and press Load (or double-click) to bring it back; 🗑 deletes it. The program opens with the setup saved last.</dd>
+<dt>Save as / Recall</dt><dd>Name and store <i>all</i> current settings — station, signal, time, ionosphere, sporadic E, both optional F2 effects, chosen ionosonde, signal-strength inputs, units, view, display options and whether the world map is enlarged — as a file in the <code>settings</code> folder beside the program; pick one and press Load (or double-click) to bring it back; 🗑 deletes it. The program opens with the setup saved last.</dd>
 <dt>Call</dt><dd>Your call sign, shown on the station marker.</dd>
 <dt>Grid / QTH</dt><dd>Your Maidenhead locator (e.g. EN82nm) or latitude,longitude.</dd>
 <dt>Beam az°</dt><dd>Compass direction of the path, 0–359° from true north. The globe view is a slice through the Earth along this direction.</dd>
@@ -393,6 +393,7 @@ ol.steps li{margin:7px 0}
 <dt>Units</dt><dd>Metric (km) or imperial (miles) for every distance and height.</dd>
 <dt>View</dt><dd><i>Globe cross-section</i>: the Earth sliced along your path (drag the rim to rotate). <i>Unrolled</i>: distance along the path versus height.</dd>
 <dt>Height ×</dt><dd>Vertical exaggeration of the ionosphere in the globe view, so the thin layers are visible. The physics always uses true heights.</dd>
+<dt>World map (double-click)</dt><dd>Double-click the world map to swap it with the globe/unrolled view, so the map fills the main area. Double-click it again, or the small view, to swap back.</dd>
 <dt>Animate / Plasma-frequency shading / Re-fit view</dt><dd>Moving wave packets on the rays; colouring of electron density; reset zoom, pan and rotation.</dd>
 </dl>
 <h3>Terminology</h3>
@@ -447,7 +448,7 @@ ol.steps li{margin:7px 0}
 <li><b>Find the right angle or band.</b> Press <b>Find best take-off angle</b> to reach your target, <b>Use lobe</b> to try your dipole's real angle, <b>Trace MUF &amp; LUF</b> to see the usable frequency window, or switch Rays to <i>Every band</i> to compare all bands at once.</li>
 <li><b>Estimate signal strength.</b> Enter your power, antenna gains, mode and the noise at the far end. Each landing shows S-units and SNR.</li>
 <li><b>Explore.</b> Press <b>▶ 24 h</b> to watch the day go by. Try the grey line on 40 m and 80 m, add a sporadic-E cloud for 6 m, or raise Kp to see a storm.</li>
-<li><b>Look closer.</b> Scroll to zoom, drag to pan, drag the globe's rim left or right to rotate it, and double-click to re-fit. <i>Height ×</i> changes the vertical stretch; <i>Unrolled</i> view makes hops easy to count.</li>
+<li><b>Look closer.</b> Scroll to zoom, drag to pan, drag the globe's rim left or right to rotate it, and double-click to re-fit. Double-click the world map to enlarge it (double-click again to swap back). <i>Height ×</i> changes the vertical stretch; <i>Unrolled</i> view makes hops easy to count.</li>
 <li><b>Save it.</b> Type a name under <i>Saved setups</i> and press <b>Save</b>. The program reopens with your last saved setup.</li>
 </ol>
 <p class="tip"><b>Tips:</b> White ray dots are the wave packets travelling. Rays fade as they lose signal. The white line in the shading is where the electron density equals your frequency (vertical reflection level). A ray that keeps bouncing high without touching the ground is ducting — real, but usually shorter-lived on the air than shown here.</p>
@@ -658,7 +659,7 @@ const S = {
   time: Math.round(Date.now()/300000)*300000,
   sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
   view:'globe', exag:4, anim:true, shade:true, target:null,
-  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false
+  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false
 };
 let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
 
@@ -856,7 +857,10 @@ function rebuildStations(){
   const sel=$('station'); sel.innerHTML='';
   STATIONS.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i;
     o.textContent=`${s.name} — ${Lf(s.d)} · foF2 ${s.fof2.toFixed(1)}${s.mufd?` · MUF ${s.mufd.toFixed(1)}`:''} · ${ageTxt(s.t)}`; sel.appendChild(o); });
-  STATION_IDX=0; sel.value=0;
+  STATION_IDX=0;
+  if (S.station){ const k=STATIONS.findIndex(x=>(x.code||x.name)===S.station); if (k>=0) STATION_IDX=k; }
+  sel.value=STATION_IDX;
+  const st=STATIONS[STATION_IDX]; if (st) S.station=st.code||st.name;
 }
 function liveStation(){ return STATIONS[STATION_IDX]||null; }
 async function fetchLive(){
@@ -956,7 +960,7 @@ function wire(){
   bind('mFoF2','change',e=>{S.mFoF2=+e.target.value; update('all');});
   bind('mMUF','change',e=>{S.mMUF=e.target.value; update('all');});
   bind('fetchBtn','click',fetchLive);
-  bind('station','change',e=>{STATION_IDX=+e.target.value; update('all');});
+  bind('station','change',e=>{STATION_IDX=+e.target.value; const st=STATIONS[STATION_IDX]; S.station=st?(st.code||st.name):''; update('all');});
   bind('esOn','change',e=>{S.es=e.target.checked; update('all');});
   bind('waOn','change',e=>{S.wa=e.target.checked; update('all');});
   bind('pseOn','change',e=>{S.pse=e.target.checked; update('all');});
@@ -1216,7 +1220,7 @@ function drawRays(c){
     }
     c.globalAlpha=1;
     for (const L of r.landings){ const [x,y]=P(L.th,0); c.fillStyle=r.color; c.beginPath(); c.arc(x,y,sel?4.5:2.5,0,2*Math.PI); c.fill(); }
-    if (sel){
+    if (sel && W>=600){
       c.font='11px Segoe UI, sans-serif'; c.textAlign='center';
       const occ=[]; const free=(x,y,w,h)=>{ for(const o of occ) if(x<o[0]+o[2]&&x+w>o[0]&&y<o[1]+o[3]&&y+h>o[1]) return false; occ.push([x,y,w,h]); return true; };
       for (const a of r.apexes){ const [x,y]=P(a.th,a.h); c.fillStyle='#fff'; c.beginPath(); c.arc(x,y,3,0,2*Math.PI); c.fill();
@@ -1316,7 +1320,21 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=cv.getBoundingClien
   if (S.view==='globe'){ V.sc*=f; V.cx=mx-(mx-V.cx)*f; V.cy=my-(my-V.cy)*f; TEX.dirty=true; }
   else { if (!e.shiftKey){ V.sx*=f; V.ox=mx-(mx-V.ox)*f; } if (!e.ctrlKey){ V.sy*=f; V.oy=my-(my-V.oy)*f; } }
   autoFit=false; STATIC_DIRTY=true; if(!S.anim) drawFrame(performance.now()); },{passive:false});
-cv.addEventListener('dblclick',()=>{ fitView(); if(!S.anim) drawFrame(performance.now()); });
+cv.addEventListener('dblclick',()=>{ if (S.mapBig){ setSwap(false); return; } fitView(); if(!S.anim) drawFrame(performance.now()); });
+const HINT_MAIN='Scroll = zoom · drag = pan · drag the globe\'s rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it';
+const HINT_MAP='World map enlarged — double-click the map (or the small view) to swap back';
+function setSwap(on){
+  S.mapBig=!!on;
+  const vw=$('viewWrap'), mw=$('mapWrap');
+  if (S.mapBig){ vw.insertBefore(mc, vw.firstChild); mw.appendChild(cv); }
+  else { vw.insertBefore(cv, vw.firstChild); mw.appendChild(mc); }
+  $('legend').style.display=S.mapBig?'none':'';
+  $('hint').textContent=S.mapBig?HINT_MAP:HINT_MAIN;
+  mc.title=S.mapBig?'Double-click to put the map back':'Double-click to enlarge the world map';
+  cv.title=S.mapBig?'Double-click to make this the main view again':'';
+  resize(); resizeMap(); fitView(); STATIC_DIRTY=true; MAPDIRTY=true;
+  if (!S.anim) drawFrame(performance.now());
+}
 function pickRay(e){
   const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; let best=-1, bd=12;
   RAYS.forEach((ray,i)=>{ const p=ray.pts; for(let k=0;k<p.length;k+=3){ const [x,y]=P(p[k],p[k+1]); const d=Math.hypot(x-mx,y-my); if(d<bd){bd=d;best=i;} } });
@@ -1328,6 +1346,8 @@ function pickRay(e){
    ===================================================================== */
 const mc=$('map'), mctx=mc.getContext('2d'), mstat=document.createElement('canvas'), msctx=mstat.getContext('2d');
 let MW=400, MH=200, MDPR=1, MAPDIRTY=true, LAND=null, MBOX={x:0,y:0,w:400,h:200};
+mc.addEventListener('dblclick',()=>setSwap(!S.mapBig));
+mc.title='Double-click to enlarge the world map';
 function resizeMap(){ const r=mc.getBoundingClientRect(); MDPR=window.devicePixelRatio||1; MW=Math.max(50,r.width); MH=Math.max(50,r.height);
   mc.width=mstat.width=Math.round(MW*MDPR); mc.height=mstat.height=Math.round(MH*MDPR);
   let w=MW, h=w/2; if (h>MH){ h=MH; w=h*2; } MBOX={x:(MW-w)/2,y:(MH-h)/2,w,h}; MAPDIRTY=true; }
@@ -1472,7 +1492,7 @@ function renderInfo(){
    Saved setups (files in the "settings" folder beside the program)
    ===================================================================== */
 const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
-  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse'];
+  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig'];
 let SETUPS={names:[],last:'',dir:''};
 const setTxt=t=>{ $('setTxt').textContent=t; };
 function snapshot(){
@@ -1492,6 +1512,7 @@ function applySetup(d){
   $('target').value=S.target?(S.target.name||''):''; $('targetTxt').textContent='';
   if (playing) togglePlay();
   MSG=''; refit();
+  setSwap(S.mapBig);
   if (S.src==='live') fetchLive();          // live data is always refreshed (sets time to now)
   update('all');
 }

@@ -71,6 +71,8 @@ CONTROLS
 
   Mouse: scroll = zoom, drag = pan, double-click = re-fit (also un-rotates),
          click a ray to select it.
+         World map: double-click to swap it with the main view; double-click again
+         (on the map or the small view) to swap back.
          Globe view: put the pointer on the rim of the globe (the cursor changes to <->)
          and drag left or right to rotate the globe.
 
