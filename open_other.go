@@ -10,7 +10,7 @@ import (
 )
 
 func openUI(url string) {
-	fmt.Println("Around the World is running at", url)
+	fmt.Println("HF Propagation - AD8MP is running at", url)
 	if runtime.GOOS == "darwin" {
 		exec.Command("open", url).Start()
 	} else {

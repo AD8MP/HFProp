@@ -31,7 +31,7 @@ func browserCandidates() []string {
 }
 
 func openUI(url string) {
-	profile := filepath.Join(os.Getenv("LOCALAPPDATA"), "AroundTheWorld", "window")
+	profile := filepath.Join(os.Getenv("LOCALAPPDATA"), "HFPropagation-AD8MP", "window")
 	os.MkdirAll(profile, 0755)
 	for _, b := range browserCandidates() {
 		if _, err := os.Stat(b); err != nil {
@@ -65,7 +65,7 @@ func openUI(url string) {
 func fatal(msg string) {
 	user32 := syscall.NewLazyDLL("user32.dll")
 	mb := user32.NewProc("MessageBoxW")
-	t, _ := syscall.UTF16PtrFromString("Around the World")
+	t, _ := syscall.UTF16PtrFromString("HF Propagation - AD8MP")
 	m, _ := syscall.UTF16PtrFromString(msg)
 	mb.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10)
 	os.Exit(1)

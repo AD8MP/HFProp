@@ -1,4 +1,4 @@
-// Around the World — HF ionospheric ray-tracing simulator.
+// HF Propagation - AD8MP — HF ionospheric ray-tracing simulator.
 // A single self-contained executable: it serves an embedded HTML5 user
 // interface on 127.0.0.1, opens it in an app window (Microsoft Edge or
 // Chrome in --app mode, else the default browser) and proxies live
@@ -163,7 +163,7 @@ func str(v interface{}) string {
 
 func getJSON(url string) (interface{}, error) {
 	req, _ := http.NewRequest("GET", url, nil)
-	req.Header.Set("User-Agent", "AroundTheWorld-HF-RayTracer/"+version)
+	req.Header.Set("User-Agent", "HFPropagation-AD8MP/"+version)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -352,7 +352,7 @@ func handleLand(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, u := range urls {
 		req, _ := http.NewRequest("GET", u, nil)
-		req.Header.Set("User-Agent", "AroundTheWorld-HF-RayTracer/"+version)
+		req.Header.Set("User-Agent", "HFPropagation-AD8MP/"+version)
 		resp, err := client.Do(req)
 		if err != nil {
 			continue

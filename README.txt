@@ -1,9 +1,9 @@
-AROUND THE WORLD  -  HF Ionospheric Ray Tracer
-=============================================
+HF PROPAGATION - AD8MP  -  HF Ionospheric Ray Tracer
+===================================================
 Created for David M Peterson, AD8MP.
 
 RUNNING IT
-  Double-click AroundTheWorld.exe. It opens in its own window (Microsoft Edge "app" window,
+  Double-click HFPropagation-AD8MP.exe. It opens in its own window (Microsoft Edge "app" window,
   or Chrome, or your default browser if neither is found). Close the window to quit.
   Nothing to install. The first time, Windows SmartScreen may say "Windows protected your PC"
   because the program is not code-signed: click "More info" -> "Run anyway".
@@ -62,4 +62,4 @@ NOTES
   land110m.json beside the exe after the first download).
 
   The "source" folder holds the Go and HTML source. To rebuild:
-     go build -ldflags "-H windowsgui -s -w" -o AroundTheWorld.exe .
+     go build -ldflags "-H windowsgui -s -w" -o HFPropagation-AD8MP.exe .
