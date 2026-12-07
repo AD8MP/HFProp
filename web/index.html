@@ -66,6 +66,8 @@ tbody tr:hover td{background:#1a2b47}
 .kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;font-size:12px;margin-bottom:6px}
 .kv span:nth-child(odd){color:var(--muted)}
 .msg{background:#13294a;border:1px solid #2b4f80;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12px}
+.subhead{margin:8px 0 3px;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}
+.opt{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:4px 0}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
 
 #help{position:fixed;inset:0;background:rgba(2,6,16,.72);display:none;z-index:50;align-items:center;justify-content:center}
@@ -171,6 +173,11 @@ ol.steps li{margin:7px 0}
       <div id="liveTxt" class="muted small"></div>
     </div>
     <div class="row"><label class="cb"><input type="checkbox" id="esOn"> Sporadic-E cloud</label></div>
+    <div class="subhead">Optional F2 effects — each can be on or off</div>
+    <div class="opt"><label class="cb" title="Daytime F2 is denser in local winter than in summer at mid-latitudes"><input type="checkbox" id="waOn"> F2 winter anomaly</label>
+      <div class="muted small" id="waTxt"></div></div>
+    <div class="opt"><label class="cb" title="F layer lifted and held up for a few hours after sunset; strongest near the magnetic equator (TEP)"><input type="checkbox" id="pseOn"> Post-sunset enhancement</label>
+      <div class="muted small" id="pseTxt"></div></div>
     <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num s" step="100" min="0" max="25000"> <span id="esUnit">km</span></div>
   </section>
 
@@ -260,9 +267,32 @@ ol.steps li{margin:7px 0}
 <ul>
 <li>χ′ is the zenith angle stretched so the layer goes dark at its own sunset (1.2). For F2, g = (cos χ′)<sup>0.35</sup> using the sun 1.5 h earlier, because F2 lags the sun.</li>
 <li><b>Peak height</b>: M(3000)F2 = 2.85 + 0.45 g, and hmF2 = 1490 / M(3000)F2 − 176 km (Shimazaki) [4].</li>
-<li>The D, E, F1 and F2 coefficients above are a simplified climatology tuned to typical mid-latitude values. They are not the International Reference Ionosphere [5]; for example, the F2 winter anomaly is not reproduced.</li>
+<li>The D, E, F1 and F2 coefficients above are a simplified climatology tuned to typical mid-latitude values. They are not the International Reference Ionosphere [5]. The F2 winter anomaly and the post-sunset enhancement can be added as optional effects (1.4a).</li>
 <li><b>Your values / live data</b>: the whole model is scaled so foF2 matches your number, or the chosen ionosonde [11], at that place. MUF(3000)F2 ÷ foF2 gives M(3000)F2 and from it hmF2 (or the ionosonde's own hmF2 is used), and the height difference is applied along the path.</li>
 <li>Layers are combined by adding D, E and Es, plus a smooth maximum of F1 and F2.</li>
+</ul>
+
+<h3>1.4a Optional F2 effects (each can be switched on or off by itself)</h3>
+<p><b>F2 winter anomaly</b> (on by default). At mid-latitudes the daytime F2 layer is denser in local <i>winter</i> than in summer, even though the sun is lower. The cause is the summer-to-winter circulation of the upper atmosphere, which raises the ratio of atomic oxygen to molecular nitrogen over the winter hemisphere [15][16]. It is a regular, every-year pattern, strongest at high solar activity, and is well established in ionosonde records, so it can be modelled with reasonable confidence.</p>
+<ul>
+<li>The daytime part of foF2 is multiplied by 1 + A·S·L, where
+<ul>
+<li>S = cos(2π(day − 355)/365.25) is +1 at mid-winter and −1 at mid-summer (sign flipped in the southern hemisphere);</li>
+<li>L fades the effect in between 15° and 35° latitude and out between 62° and 75°;</li>
+<li>A = 0.10 + 0.0025·R, capped at 0.45.</li>
+</ul></li>
+<li>hmF2 is lowered by up to 15 km in winter and raised in summer.</li>
+<li>Example — EN82 at noon, solar flux 150: December foF2 goes from 9.6 to 11.7 MHz and June from 10.9 to 8.4 MHz. At solar flux 70 the difference is small.</li>
+<li>Night-time winter values, the semi-annual (equinox) variation and longitude differences are not included.</li>
+</ul>
+<p><b>Post-sunset enhancement</b> (off by default). After sunset an eastward electric field lifts the F layer for an hour or two — the pre-reversal enhancement [17][18]. A higher layer recombines more slowly, so foF2 holds up longer into the evening. Near the magnetic equator this lifting is regular, strongest at the equinoxes and at high solar flux. It feeds the equatorial-anomaly crests about 15° either side of the magnetic equator and drives evening transequatorial propagation (TEP). At mid-latitudes evening enhancements also occur, but they vary from night to night and with longitude, so the model applies only a mild average tendency there. Treat this option as “typical behaviour”, not a forecast for a given night.</p>
+<ul>
+<li>Hours after F-layer sunset, t, are found from the local solar time and the sunset hour at 300 km. The effect follows E = exp(−((t − 0.5)/1.5)²), so it peaks about half an hour after F-layer sunset and is gone about 3 hours later.</li>
+<li>Magnetic latitude uses a tilted dipole with its north pole at about 80.8° N, 72.7° W [19].</li>
+<li>Layer lift: hmF2 rises by E·(70·Q + 20·M) km, where Q is strongest at the magnetic equator and M covers mid-latitudes (25°–65° magnetic).</li>
+<li>Density hold-up: foF2 × (1 + E·(0.30·C + 0.10·M)), where C peaks at the anomaly crests (about 15° magnetic).</li>
+<li>Both are scaled by solar activity (0.5 + R/200, from 0.5 to 1.5) and by season (strongest at the equinoxes).</li>
+<li>The daytime equatorial anomaly itself and evening spread-F are not modelled.</li>
 </ul>
 
 <h3>1.5 Refraction</h3>
@@ -307,7 +337,7 @@ ol.steps li{margin:7px 0}
 
 <h3>1.10 What is <u>not</u> modelled</h3>
 <ul>
-<li>The Earth's magnetic field (o/x waves, polarisation fading, Faraday rotation); sideways (3-D) ray bending; scattering from irregularities, spread-F and TIDs; antenna patterns versus elevation; ionospheric focusing; land/sea differences in ground loss; detailed polar, equatorial and storm-time ionospheres; the F2 winter anomaly and the post-sunset enhancement. This is why ducted paths look cleaner and last longer here than on the air.</li>
+<li>The Earth's magnetic field (o/x waves, polarisation fading, Faraday rotation); sideways (3-D) ray bending; scattering from irregularities, spread-F and TIDs; antenna patterns versus elevation; ionospheric focusing; land/sea differences in ground loss; detailed polar, equatorial and storm-time ionospheres; the daytime equatorial anomaly and spread-F; night-time and semi-annual seasonal variations. This is why ducted paths look cleaner and last longer here than on the air.</li>
 </ul>
 
 <h3>Sources</h3>
@@ -326,6 +356,11 @@ ol.steps li{margin:7px 0}
 <li>ITU-R Rec. P.525, <i>Calculation of free-space attenuation</i>.</li>
 <li>IARU Region 1 Technical Recommendation R.1 (1981), S-meter calibration.</li>
 <li>Maidenhead Locator System (IARU, 1980). World map coastlines: Natural Earth (naturalearthdata.com), public domain.</li>
+<li>H. Rishbeth, I. C. F. Müller-Wodarg et al., “Annual and semiannual variations in the ionospheric F2-layer: II. Physical discussion”, <i>Annales Geophysicae</i> 18, 945–956, 2000.</li>
+<li>M. R. Torr &amp; D. G. Torr, “The seasonal behaviour of the F2-layer of the ionosphere”, <i>J. Atmos. Terr. Phys.</i> 35, 2237–2251, 1973.</li>
+<li>B. G. Fejer, E. R. de Paula, S. A. González &amp; R. F. Woodman, “Average vertical and zonal F region plasma drifts over Jicamarca”, <i>J. Geophys. Res.</i> 96(A8), 13901–13906, 1991.</li>
+<li>H. Rishbeth, “The equatorial F-layer: progress and puzzles”, <i>Annales Geophysicae</i> 18, 730–739, 2000.</li>
+<li>IAGA, <i>International Geomagnetic Reference Field</i> (IGRF) — position of the geomagnetic dipole pole.</li>
 </ol>
 </div>
 
@@ -353,6 +388,8 @@ ol.steps li{margin:7px 0}
 <dt>Kp index</dt><dd>Geomagnetic disturbance, 0 (quiet) to 9 (severe storm).</dd>
 <dt>foF2 from</dt><dd><i>Model</i>: from the sun and solar flux. <i>My values</i>: type foF2 and MUF(3000)F2 measured near you. <i>Live ionosonde</i>: downloads current values; pick the station in the list.</dd>
 <dt>Sporadic-E cloud</dt><dd>Adds a thin, dense patch at about 105 km with the given foEs, centred the given distance along the path.</dd>
+<dt>F2 winter anomaly</dt><dd>Optional, on by default. Makes daytime F2 denser in local winter and weaker in summer at mid-latitudes, as observed. The line under it shows the size of the effect at your station today.</dd>
+<dt>Post-sunset enhancement</dt><dd>Optional, off by default, and independent of the winter anomaly. Lifts the F layer and holds foF2 up for a few hours after sunset — strong near the magnetic equator (TEP), mild at mid-latitudes. The line under it shows whether it is active at your station at the chosen time.</dd>
 <dt>Units</dt><dd>Metric (km) or imperial (miles) for every distance and height.</dd>
 <dt>View</dt><dd><i>Globe cross-section</i>: the Earth sliced along your path (drag the rim to rotate). <i>Unrolled</i>: distance along the path versus height.</dd>
 <dt>Height ×</dt><dd>Vertical exaggeration of the ionosphere in the globe view, so the thin layers are visible. The physics always uses true heights.</dd>
@@ -378,6 +415,10 @@ ol.steps li{margin:7px 0}
 <dt>NVIS</dt><dd>Near-Vertical Incidence Skywave: high angles on low frequencies for regional coverage with no skip zone.</dd>
 <dt>Chordal hop / ducting</dt><dd>A ray that skips between layers without touching the ground, usually caused by tilted layers near the grey line.</dd>
 <dt>Grey line / terminator</dt><dd>The twilight band between day and night. The D layer is gone while F2 is still strong, so low-band DX is enhanced.</dd>
+<dt>Winter (seasonal) anomaly</dt><dd>Mid-latitude daytime F2 is denser in winter than in summer, because of changes in the upper atmosphere's composition.</dd>
+<dt>Post-sunset / pre-reversal enhancement</dt><dd>An evening uplift of the F layer, strongest near the magnetic equator, that keeps foF2 up after sunset and powers evening TEP openings.</dd>
+<dt>TEP</dt><dd>Transequatorial propagation — long paths across the magnetic equator (e.g. USA–South America on 10 m/6 m) via the dense equatorial-anomaly crests, often in the evening.</dd>
+<dt>Magnetic latitude</dt><dd>Latitude measured from the Earth's magnetic equator rather than the geographic one; equatorial ionospheric effects follow it.</dd>
 <dt>Solar zenith angle (χ)</dt><dd>Angle of the sun from straight overhead: 0° overhead, 90° on the horizon.</dd>
 <dt>Sub-solar point</dt><dd>The spot on Earth where the sun is directly overhead (☀ on the map).</dd>
 <dt>SFI / SSN</dt><dd>10.7 cm Solar Flux Index and sunspot number — measures of solar activity. Higher means a denser ionosphere and higher MUFs.</dd>
@@ -418,7 +459,7 @@ ol.steps li{margin:7px 0}
 <h2>4 · About</h2>
 <div class="about">
 <img src="/favicon.ico" alt="HF Propagation - AD8MP icon" width="96" height="96">
-<p>This program is theoretical, just as antenna modeling software is theoretical. Your millage on any transmission may vary. The program was born out of a desire to better understand what was happening when the electrons left my antenna. All I can say is try entering data as best you can, and see if there is any truth in what you see. Being that I really didn't write the program, but only prompted Clause IA with what I was looking for with a few very minor tweaks, I do not make any claims of accuracy, or take claim to any copy right. This is purely open source, and free to the world (you get what you pay for). My personal experimenting so far shows that that this is a reasonable approximation of what is happening in the ionosphere when the electrons leave the radiator. I hope you enjoy learning as much as I do, God Bless and 73, AD8MP.</p>
+<p>This program is theoretical, just as antenna modeling software is theoretical. Your mileage on any transmission may vary. The program was born out of a desire to better understand what was happening when the electrons left my antenna. All I can say is try entering data as best you can, and see if there is any truth in what you see. Being that I really didn't write the program, but only prompted Claude AI with what I was looking for with a few very minor tweaks, I do not make any claims of accuracy, or take claim to any copyright. This is purely open source, and free to the world (you get what you pay for). My personal experimenting so far shows that this is a reasonable approximation of what is happening in the ionosphere when the electrons leave the radiator. I hope you enjoy learning as much as I do. God Bless and 73, AD8MP.</p>
 </div>
 <p class="muted small">HF Propagation - AD8MP · source and downloads: github.com/AD8MP/HFProp</p>
 </div>
@@ -510,6 +551,34 @@ const SH75=SHA(75), SH110=SHA(110), SH190=SHA(190), SH300=SHA(300);
 function effCos(chi, sh){ const x=chi*90/(90+sh); return x>=90 ? 0 : Math.cos(x*D2R); }
 function ssnFromSfi(F){ const a=0.00089,b=0.728,c=63.7-F; const d=b*b-4*a*c; return Math.max(0,(-b+Math.sqrt(Math.max(0,d)))/(2*a)); }
 
+// ---- optional F2 effects ----------------------------------------------
+let MODEL = {doy:1, wa:true, pse:false};
+const MAGPOLE = {lat:80.8, lon:-72.7};          // IGRF dipole north pole (approx.)
+function magLat(lat,lon){ const p=lat*D2R, pp=MAGPOLE.lat*D2R;
+  return Math.asin(clamp(Math.sin(p)*Math.sin(pp)+Math.cos(p)*Math.cos(pp)*Math.cos((lon-MAGPOLE.lon)*D2R),-1,1))*R2D; }
+// F2 winter (seasonal) anomaly: daytime foF2 higher in local winter than summer at mid-latitudes.
+function winterFactor(lat,R){
+  const season=Math.cos(2*Math.PI*(MODEL.doy-355)/365.25)*(lat>=0?1:-1);   // +1 mid-winter, -1 mid-summer
+  const al=Math.abs(lat), L=smooth(15,35,al)*(1-smooth(62,75,al));
+  const A=Math.min(0.45,0.10+0.0025*R);                                     // stronger at high solar activity
+  return {m:1+A*season*L, s:season*L};
+}
+// Post-sunset enhancement: F layer lifted and foF2 held up for a few hours after F-region sunset;
+// strongest at the equatorial-anomaly crests (~15° magnetic latitude), around the equinoxes, at high solar flux.
+function postSunset(lat,lon,sun,R){
+  const p=lat*D2R, d=sun.dec*D2R;
+  const cosH=(Math.cos((90+SH300)*D2R)-Math.sin(p)*Math.sin(d))/(Math.cos(p)*Math.cos(d));
+  if (!(cosH>-1 && cosH<1)) return {E:0,dh:0,f:1};
+  const Hh=Math.acos(cosH)*R2D/15;                       // half-day length at F2 height, hours
+  let lst=12+(lon-sun.lon)/15; lst-=Math.floor(lst/24)*24; // local solar time
+  let t=lst-(12+Hh); if(t>12)t-=24; if(t<-12)t+=24;      // hours after F-region sunset
+  const E=Math.exp(-(((t-0.5)/1.5)**2));
+  const ml=Math.abs(magLat(lat,lon)), Q=Math.exp(-((ml/15)**2)), C=Math.exp(-(((ml-15)/7)**2));
+  const Mf=smooth(25,35,ml)*(1-smooth(55,65,ml));
+  const sol=clamp(0.5+R/200,0.5,1.5), eqx=0.7+0.3*Math.cos(4*Math.PI*(MODEL.doy-80)/365.25);
+  return {E, dh:E*(70*Q+20*Mf)*sol*eqx, f:1+E*(0.30*C+0.10*Mf)*sol*eqx};
+}
+
 // Uncalibrated climatological layer parameters at one place and time.
 function rawIono(lat, lon, sun, sunLag, R, kp){
   const chi  = zenith(lat,lon,sun);
@@ -524,11 +593,14 @@ function rawIono(lat, lon, sun, sunLag, R, kp){
   const g = Math.pow(effCos(chiL,SH300),0.35);
   const alat = Math.abs(lat);
   const latf = 1-0.28*Math.pow(alat/90,2);
-  let foF2 = (2.3+0.018*R+(3.4+0.040*R)*g)*latf;
+  let day = (3.4+0.040*R)*g, hmAdj = 0;
+  if (MODEL.wa){ const w=winterFactor(lat,R); day*=w.m; hmAdj-=15*w.s; }
+  let foF2 = (2.3+0.018*R+day)*latf;
+  if (MODEL.pse){ const ps=postSunset(lat,lon,sun,R); foF2*=ps.f; hmAdj+=ps.dh; }
   if (kp>3) foF2 *= Math.max(0.5, 1-(kp-3)*(alat>45?0.08:0.04));
   const aur = (kp>=4 && alat>55) ? (kp-3)*smooth(55,67,alat)*3 : 0; // auroral absorption boost
   const M = 2.85+0.45*g;                             // M(3000)F2 factor
-  return {chi, foE, foF1, foF2, hmF2:1490/M-176, foD, aur};
+  return {chi, foE, foF1, foF2, hmF2:1490/M-176+hmAdj, foD, aur};
 }
 
 const NTH=720, DTH=0.5;                 // ionosphere samples along the great circle (deg)
@@ -586,13 +658,15 @@ const S = {
   time: Math.round(Date.now()/300000)*300000,
   sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
   view:'globe', exag:4, anim:true, shade:true, target:null,
-  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric'
+  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false
 };
 let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
 
 function buildIono(){
   const R = ssnFromSfi(S.sfi);
   const sun = sunPos(S.time), sunLag = sunPos(S.time-1.5*3600e3);
+  const yr=new Date(S.time).getUTCFullYear();
+  MODEL = {doy:Math.floor((S.time-Date.UTC(yr,0,1))/86400000)+1, wa:!!S.wa, pse:!!S.pse};
   let scale=1, hmOff=0;
   const calAt=(lat,lon,fo,hm)=>{ const r=rawIono(lat,lon,sun,sunLag,R,S.kp); if(fo>0) scale=fo/r.foF2; if(hm>0) hmOff=hm-r.hmF2; };
   CAL = {label:`Model — sun position + solar flux ${S.sfi} (SSN≈${Math.round(R)})`};
@@ -831,7 +905,7 @@ function syncUI(){
   $('kp').value=S.kp; $('kpR').value=S.kp;
   $('srcMode').value=S.src; $('manualBox').style.display=S.src==='manual'?'':'none'; $('liveBox').style.display=S.src==='live'?'':'none';
   $('mFoF2').value=S.mFoF2; $('mMUF').value=S.mMUF;
-  $('esOn').checked=S.es; $('foEs').value=S.foEs; $('esAt').value=Math.round(toU(S.esAt)); $('esUnit').textContent=UL(); $('units').value=S.units; $('esRow').style.display=S.es?'':'none';
+  $('esOn').checked=S.es; $('waOn').checked=!!S.wa; $('pseOn').checked=!!S.pse; $('foEs').value=S.foEs; $('esAt').value=Math.round(toU(S.esAt)); $('esUnit').textContent=UL(); $('units').value=S.units; $('esRow').style.display=S.es?'':'none';
   $('viewMode').value=S.view; $('exag').value=S.exag; $('exagTxt').textContent=S.exag+'×';
   $('animOn').checked=S.anim; $('shadeOn').checked=S.shade;
   $('pwr').value=S.pwr; $('pwrTxt').textContent=`= ${(10*log10(Math.max(S.pwr,0.001)*1000)).toFixed(1)} dBm`;
@@ -884,6 +958,8 @@ function wire(){
   bind('fetchBtn','click',fetchLive);
   bind('station','change',e=>{STATION_IDX=+e.target.value; update('all');});
   bind('esOn','change',e=>{S.es=e.target.checked; update('all');});
+  bind('waOn','change',e=>{S.wa=e.target.checked; update('all');});
+  bind('pseOn','change',e=>{S.pse=e.target.checked; update('all');});
   bind('foEs','change',e=>{S.foEs=+e.target.value; update('all');});
   bind('esAt','change',e=>{S.esAt=fromU(+e.target.value); update('all');});
   bind('viewMode','change',e=>{S.view=e.target.value; refit(); update('draw');});
@@ -1337,6 +1413,13 @@ function renderInfo(){
   const d=new Date(S.time);
   const rgTxt={day:'☀ Daylight',grey:'🌗 Grey line (twilight)',night:'🌙 Night'}[rg];
   $('txCond').innerHTML=`<b>${S.call||'Station'}</b>: ${rgTxt} — solar zenith ${chi.toFixed(1)}°<br>foE ${P0.foE.toFixed(2)} · ${P0.foF1>0?`foF1 ${P0.foF1.toFixed(2)} · `:''}foF2 <b>${P0.foF2.toFixed(2)}</b> MHz · hmF2 ${Lf(P0.hm)}<br>MUF(3000)F2 ≈ <b>${muf3000.toFixed(1)}</b> MHz · D-layer ${P0.foD>0.15?'present (absorbing)':'absent'}`;
+  { const R=ssnFromSfi(S.sfi);
+    if (S.wa){ const w=winterFactor(S.tx.lat,R); const pct=Math.round((w.m-1)*100);
+      $('waTxt').textContent=`On — at your station today the daytime F2 boost is ${pct>=0?'+':''}${pct}% (${w.s>0.2?'winter':w.s<-0.2?'summer':'near equinox'}).`; }
+    else $('waTxt').textContent='Off — no seasonal anomaly applied.';
+    if (S.pse){ const ps=postSunset(S.tx.lat,S.tx.lon,G.sun,R);
+      $('pseTxt').textContent=ps.E>0.05?`On — active at your station now: foF2 +${Math.round((ps.f-1)*100)}%, layer raised ${Lf(ps.dh)}.`:'On — not active at your station at this time (works in the hours after sunset).'; }
+    else $('pseTxt').textContent='Off — normal evening decay.'; }
   const r=RAYS[SEL];
   $('topbar').innerHTML=
     `<span class="chip">UTC <b>${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,16)}</b></span>`+
@@ -1389,7 +1472,7 @@ function renderInfo(){
    Saved setups (files in the "settings" folder beside the program)
    ===================================================================== */
 const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
-  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units'];
+  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse'];
 let SETUPS={names:[],last:'',dir:''};
 const setTxt=t=>{ $('setTxt').textContent=t; };
 function snapshot(){

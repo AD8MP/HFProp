@@ -54,6 +54,12 @@ CONTROLS
                  Live   - downloads current ionosonde foF2 / MUF(3000) / hmF2
                           (prop.kc2g.com, GIRO network) plus solar flux and Kp (NOAA SWPC)
                Optional sporadic-E cloud (foEs and its distance along the path).
+               Optional F2 effects, each switched on or off separately:
+                 F2 winter anomaly (on by default) - daytime F2 denser in local winter,
+                   weaker in summer, at mid-latitudes; stronger at high solar flux.
+                 Post-sunset enhancement (off by default) - F layer lifted and foF2 held
+                   up for a few hours after sunset; strong near the magnetic equator
+                   (evening TEP), mild "typical" effect at mid-latitudes.
   "Trace MUF & LUF" finds the highest frequency that comes back at the selected angle and
   the lowest one with 20 dB or less first-hop absorption.
 
