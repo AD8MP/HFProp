@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Around the World — HF Ionospheric Ray Tracer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#0b1220; --panel:#111a2c; --panel2:#16223a; --line:#24324f; --txt:#dce6f5; --muted:#8a9bb8;
+  --acc:#4fc3f7; --acc2:#ffd166; --good:#7bd88f; --warn:#ffb454; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:hidden}
+body{display:grid;grid-template-columns:350px 1fr;height:100vh}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px 14px 20px}
+#side h1{font-size:19px;margin:0;letter-spacing:.3px}
+#side h1 span{color:var(--acc)}
+.sub{color:var(--muted);margin:2px 0 8px}
+section{border-top:1px solid var(--line);padding:9px 0 6px}
+section h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--acc2);margin:0 0 7px;font-weight:600}
+.row{display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:nowrap}
+.row>label:first-child{width:72px;flex:none;color:var(--muted)}
+.row label.cb{width:auto;color:var(--txt)}
+input,select,button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+input:focus,select:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+input[type=range]{flex:1;padding:0;accent-color:var(--acc);background:none;border:none;min-width:60px}
+input[type=checkbox]{accent-color:var(--acc)}
+.num{width:74px}
+.num.s{width:46px}
+select{flex:1;min-width:0}
+input.grow{flex:1;min-width:0}
+button{cursor:pointer;background:#1d2d4b}
+button:hover{background:#26406a;border-color:#3b5d92}
+button.wide{width:100%}
+button.on{background:#2b5a87;border-color:var(--acc)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:11.5px}
+.cond{margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.foot{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+#main{display:grid;grid-template-rows:auto 1fr 290px;min-width:0;min-height:0}
+#topbar{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px 10px;white-space:nowrap}
+.chip b{color:var(--acc2);font-weight:600}
+#viewWrap{position:relative;min-height:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#view.drag{cursor:grabbing}
+#legend{position:absolute;right:10px;top:10px;background:rgba(10,16,30,.82);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;pointer-events:none;max-width:270px}
+#legend .bar{height:10px;border-radius:3px;margin:4px 0 2px}
+#legend .sw{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+#hint{position:absolute;left:10px;bottom:8px;color:var(--muted);font-size:11.5px;pointer-events:none;background:rgba(10,16,30,.6);padding:2px 8px;border-radius:6px}
+#busy{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,40,70,.9);padding:4px 12px;border-radius:10px;display:none}
+#bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border-top:1px solid var(--line);min-height:0}
+#mapWrap{position:relative;background:#081426;min-height:0;overflow:hidden;border-right:1px solid var(--line)}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#results{overflow:auto;padding:8px 12px;background:var(--panel);min-height:0}
+#results h3{margin:4px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--acc2)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+tr.sel td{background:#1f3557}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#1a2b47}
+.fate-ground{color:var(--good)} .fate-around{color:var(--acc)} .fate-space{color:var(--warn)} .fate-absorbed{color:var(--bad)} .fate-back{color:#c792ea} .fate-steps{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 10px;font-size:12px;margin-bottom:6px}
+.kv span:nth-child(odd){color:var(--muted)}
+.msg{background:#13294a;border:1px solid #2b4f80;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+</style>
+</head>
+<body>
+<aside id="side">
+  <h1>Around <span>the</span> World</h1>
+  <div class="sub">HF ionospheric ray tracer — watch your signal leave the antenna, refract, skip and circle the globe.</div>
+
+  <section>
+    <h2>Station</h2>
+    <div class="row"><label>Call</label><input id="call" class="grow" value="AD8MP"></div>
+    <div class="row"><label>Grid / QTH</label><input id="grid" class="grow" value="EN82nm" title="Maidenhead grid (4, 6 or 8 characters) or lat,lon"></div>
+    <div class="muted small" id="llTxt"></div>
+    <div class="row"><label>Beam az°</label><input type="range" id="azR" min="0" max="359" step="1"><input type="number" id="az" class="num" min="0" max="359" step="1"></div>
+    <div class="row"><label>Aim at</label><input id="target" class="grow" placeholder="grid (JN58) or lat,lon"><button id="aimBtn">Aim</button></div>
+    <div class="muted small" id="targetTxt"></div>
+  </section>
+
+  <section>
+    <h2>Signal</h2>
+    <div class="row"><label>Band</label><select id="band"></select></div>
+    <div class="row"><label>Freq MHz</label><input type="number" id="freq" class="num" step="0.001" min="0.5" max="100"><span class="muted small" id="lamTxt"></span></div>
+    <div class="row"><label>Take-off°</label><input type="range" id="elR" min="0.5" max="90" step="0.5"><input type="number" id="el" class="num" step="0.1" min="0.1" max="90"></div>
+    <div class="row"><label>Rays</label><select id="rayMode">
+      <option value="fan">Fan of take-off angles</option>
+      <option value="single">Single ray</option>
+      <option value="sweep">Every band at this angle</option></select></div>
+    <div class="row" id="fanRow"><label>Fan</label><input id="fanA" class="num s" type="number" step="0.5"> to <input id="fanB" class="num s" type="number" step="0.5"> step <input id="fanS" class="num s" type="number" step="0.5" min="0.5"></div>
+    <div class="row"><label>Antenna</label><input type="number" id="antH" class="num s" step="1" min="1"> ft high dipole<button id="antBtn" title="Set take-off angle to the main lobe of a horizontal dipole at this height">Use lobe</button></div>
+    <div class="row"><button id="bestBtn" class="wide">Find best take-off angle to reach the “Aim at” target</button></div>
+  </section>
+
+  <section>
+    <h2>Signal strength at the far end</h2>
+    <div class="row"><label>TX power</label><input type="number" id="pwr" class="num" min="0.1" step="5"> W <span class="muted small" id="pwrTxt"></span></div>
+    <div class="row"><label>TX ant</label><input type="number" id="gt" class="num s" step="0.5"> dBi &nbsp; RX ant <input type="number" id="gr" class="num s" step="0.5"> dBi</div>
+    <div class="row"><label>Other loss</label><input type="number" id="xloss" class="num s" step="1" min="0"> dB <span class="muted small">feedline, polarization, fading</span></div>
+    <div class="row"><label>Mode</label><select id="mode"><option value="ssb">SSB voice (2.7 kHz)</option><option value="cw">CW (500 Hz)</option><option value="ft8">FT8 (2.5 kHz ref.)</option></select></div>
+    <div class="row"><label>RX noise</label><select id="noise"><option value="city">City</option><option value="res">Residential</option><option value="rural">Rural</option><option value="quiet">Quiet rural</option></select></div>
+    <div class="muted small">Received level = power + antenna gains − free-space spreading over the real ray path − ionospheric absorption − ground-reflection losses − other loss. Noise from ITU-R P.372 man-made + galactic noise.</div>
+  </section>
+
+  <section>
+    <h2>Time &amp; sun (day / grey line / night)</h2>
+    <div class="row"><label>UTC</label><input type="datetime-local" id="utc" class="grow"><button id="nowBtn">Now</button></div>
+    <div class="row"><label>UTC time</label><input type="range" id="tR" min="0" max="1435" step="5"><button id="playBtn" title="Animate through 24 hours">▶ 24 h</button></div>
+    <div class="btns">
+      <button data-preset="noon">☀ Midday at station</button>
+      <button data-preset="dusk">🌇 Dusk grey line</button>
+      <button data-preset="night">🌙 Midnight at station</button>
+      <button data-preset="dawn">🌅 Dawn grey line</button>
+    </div>
+    <div id="txCond" class="cond"></div>
+  </section>
+
+  <section>
+    <h2>Ionosphere</h2>
+    <div class="row"><label>Solar flux</label><input type="range" id="sfiR" min="60" max="300" step="1"><input type="number" id="sfi" class="num" min="60" max="350"></div>
+    <div class="muted small" id="ssnTxt"></div>
+    <div class="row"><label>Kp index</label><input type="range" id="kpR" min="0" max="9" step="0.33"><input type="number" id="kp" class="num" min="0" max="9" step="0.33"></div>
+    <div class="row"><label>foF2 from</label><select id="srcMode">
+      <option value="model">Model (sun position + solar flux)</option>
+      <option value="manual">My foF2 / MUF values</option>
+      <option value="live">Live ionosonde (internet)</option></select></div>
+    <div id="manualBox">
+      <div class="row"><label>foF2 MHz</label><input type="number" id="mFoF2" class="num" step="0.1" min="0.5" max="20"><span class="muted small">measured at your station</span></div>
+      <div class="row"><label>MUF(3000)</label><input type="number" id="mMUF" class="num" step="0.1" min="1" max="60"><span class="muted small">MHz — blank = model height</span></div>
+    </div>
+    <div id="liveBox">
+      <div class="row"><button id="fetchBtn" class="wide">⟳ Fetch live foF2, MUF, solar flux &amp; Kp</button></div>
+      <div class="row"><label>Ionosonde</label><select id="station"></select></div>
+      <div id="liveTxt" class="muted small"></div>
+    </div>
+    <div class="row"><label class="cb"><input type="checkbox" id="esOn"> Sporadic-E cloud</label></div>
+    <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num s" step="100" min="0" max="20000"> km</div>
+  </section>
+
+  <section>
+    <h2>Display</h2>
+    <div class="row"><label>View</label><select id="viewMode"><option value="globe">Globe cross-section</option><option value="flat">Unrolled: distance × height</option></select></div>
+    <div class="row"><label>Height ×</label><input type="range" id="exag" min="1" max="10" step="0.5"><span id="exagTxt" style="width:34px"></span></div>
+    <div class="row"><label class="cb"><input type="checkbox" id="animOn"> Animate wave packets</label></div>
+    <div class="row"><label class="cb"><input type="checkbox" id="shadeOn"> Plasma-frequency shading</label></div>
+    <div class="row"><button id="fitBtn" class="wide">Re-fit view</button></div>
+  </section>
+
+  <div class="foot muted small">
+    Physics: 2-D Haselgrove ray tracing (RK4) through a Chapman-layer D/E/F1/F2 ionosphere that varies with the real sun position
+    along the great-circle path, refractive index n² = 1 − f<sub>p</sub>²/f², collisional (D/E) absorption, ground reflection and Earth curvature.
+    Rays stop after one trip around the world, on escape to space, or when absorbed.<br>
+    Live data: ionosondes via prop.kc2g.com (GIRO), solar flux &amp; Kp from NOAA SWPC.
+  </div>
+</aside>
+
+<main id="main">
+  <div id="topbar"></div>
+  <div id="viewWrap">
+    <canvas id="view"></canvas>
+    <div id="legend"></div>
+    <div id="hint">Scroll = zoom · drag = pan · drag the globe's rim left/right = rotate · double-click = re-fit · click a ray to select it</div>
+    <div id="busy">Tracing rays…</div>
+  </div>
+  <div id="bottom">
+    <div id="mapWrap"><canvas id="map"></canvas></div>
+    <div id="results"></div>
+  </div>
+</main>
+
+<script>
+'use strict';
+/* =====================================================================
+   Constants & helpers
+   ===================================================================== */
+const RE = 6371.0, D2R = Math.PI/180, R2D = 180/Math.PI, CIRC = 2*Math.PI*RE;
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const smooth = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const fmtKm = d => `${Math.round(d).toLocaleString()} km <span class="muted">(${Math.round(d*0.621371).toLocaleString()} mi)</span>`;
+const BANDS = [['160 m',1.9],['80 m',3.6],['60 m',5.357],['40 m',7.15],['30 m',10.12],['20 m',14.2],['17 m',18.11],['15 m',21.2],['12 m',24.94],['10 m',28.4],['6 m',50.15]];
+const BAND_COL = ['#ff5d73','#ff8c42','#ffc145','#e8e85a','#a3e048','#4cd98a','#36d1c4','#4fb3ff','#7a8cff','#b67bff','#ff7ae0'];
+
+/* =====================================================================
+   Geography
+   ===================================================================== */
+function gridToLL(g){
+  g = g.trim();
+  const m = g.match(/^\s*(-?\d+(\.\d+)?)\s*[, ]\s*(-?\d+(\.\d+)?)\s*$/);
+  if (m) { const lat=+m[1], lon=+m[3]; if (Math.abs(lat)<=90 && Math.abs(lon)<=180) return {lat,lon}; return null; }
+  g = g.toUpperCase();
+  if (!/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(g)) return null;
+  let lon=(g.charCodeAt(0)-65)*20-180, lat=(g.charCodeAt(1)-65)*10-90, dlon=2, dlat=1;
+  lon+= +g[2]*2; lat+= +g[3];
+  if (g.length>=6){ lon+=(g.charCodeAt(4)-65)*5/60; lat+=(g.charCodeAt(5)-65)*2.5/60; dlon=5/60; dlat=2.5/60; }
+  if (g.length>=8){ lon+= +g[6]*0.5/60; lat+= +g[7]*0.25/60; dlon=0.5/60; dlat=0.25/60; }
+  return {lat:lat+dlat/2, lon:lon+dlon/2};
+}
+function llToGrid(lat,lon){
+  let x=clamp(lon,-180,179.9999)+180, y=clamp(lat,-90,89.9999)+90; const A=c=>String.fromCharCode(c);
+  let s=A(65+Math.floor(x/20))+A(65+Math.floor(y/10)); x%=20; y%=10;
+  s+=Math.floor(x/2)+''+Math.floor(y); x%=2; y%=1;
+  return s+A(97+Math.floor(x*12))+A(97+Math.floor(y*24));
+}
+function destPoint(lat,lon,az,d){
+  const dl=d/RE, p1=lat*D2R, l1=lon*D2R, t=az*D2R;
+  const sp2=Math.sin(p1)*Math.cos(dl)+Math.cos(p1)*Math.sin(dl)*Math.cos(t);
+  const p2=Math.asin(clamp(sp2,-1,1));
+  const l2=l1+Math.atan2(Math.sin(t)*Math.sin(dl)*Math.cos(p1), Math.cos(dl)-Math.sin(p1)*sp2);
+  return {lat:p2*R2D, lon:((l2*R2D+540)%360+360)%360-180};
+}
+function bearingDist(a,b){
+  const p1=a.lat*D2R,p2=b.lat*D2R,dl=(b.lon-a.lon)*D2R;
+  const y=Math.sin(dl)*Math.cos(p2), x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  const az=(Math.atan2(y,x)*R2D+360)%360;
+  const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return {az, dist:2*RE*Math.asin(Math.min(1,Math.sqrt(h)))};
+}
+
+/* =====================================================================
+   Sun position
+   ===================================================================== */
+function sunPos(ms){
+  const n = ms/86400000 + 2440587.5 - 2451545.0;
+  const L = ((280.460+0.9856474*n)%360+360)%360;
+  const g = (((357.528+0.9856003*n)%360+360)%360)*D2R;
+  const lam = (L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*D2R;
+  const eps = (23.439-0.0000004*n)*D2R;
+  const dec = Math.asin(Math.sin(eps)*Math.sin(lam));
+  const ra = Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam))*R2D;
+  const gmst = ((280.46061837+360.98564736629*n)%360+360)%360;
+  const lon = (((ra-gmst)%360)+540)%360-180;
+  return {dec:dec*R2D, lon, sd:Math.sin(dec), cd:Math.cos(dec)};
+}
+const cosZen = (lat,lon,s) => { const p=lat*D2R; return Math.sin(p)*s.sd+Math.cos(p)*s.cd*Math.cos((lon-s.lon)*D2R); };
+const zenith = (lat,lon,s) => Math.acos(clamp(cosZen(lat,lon,s),-1,1))*R2D;
+function regime(chi){ return chi<84 ? 'day' : (chi<=96 ? 'grey' : 'night'); }
+
+/* =====================================================================
+   Ionosphere model
+   ===================================================================== */
+// Sunlight reaches height h until the zenith angle exceeds 90° + shadow angle.
+const SHA = h => Math.acos(RE/(RE+h))*R2D;
+const SH75=SHA(75), SH110=SHA(110), SH190=SHA(190), SH300=SHA(300);
+function effCos(chi, sh){ const x=chi*90/(90+sh); return x>=90 ? 0 : Math.cos(x*D2R); }
+function ssnFromSfi(F){ const a=0.00089,b=0.728,c=63.7-F; const d=b*b-4*a*c; return Math.max(0,(-b+Math.sqrt(Math.max(0,d)))/(2*a)); }
+
+// Uncalibrated climatological layer parameters at one place and time.
+function rawIono(lat, lon, sun, sunLag, R, kp){
+  const chi  = zenith(lat,lon,sun);
+  const chiL = zenith(lat,lon,sunLag);              // F2 lags the sun by ~1.5 h
+  const cE = effCos(chi,SH110);
+  let foE = 0.9*Math.pow((180+1.44*R)*cE,0.25);
+  foE = Math.sqrt(foE*foE+0.16);                     // ~0.4 MHz night-time E
+  const c1 = effCos(chi,SH190);
+  const foF1 = (4.3+0.0105*R)*Math.pow(c1,0.2)*smooth(0.2,0.5,c1);
+  const cD = effCos(chi,SH75);
+  const foD = (0.24+0.0009*R)*Math.sqrt(cD)+0.012;   // D region (absorption)
+  const g = Math.pow(effCos(chiL,SH300),0.35);
+  const alat = Math.abs(lat);
+  const latf = 1-0.28*Math.pow(alat/90,2);
+  let foF2 = (2.3+0.018*R+(3.4+0.040*R)*g)*latf;
+  if (kp>3) foF2 *= Math.max(0.5, 1-(kp-3)*(alat>45?0.08:0.04));
+  const aur = (kp>=4 && alat>55) ? (kp-3)*smooth(55,67,alat)*3 : 0; // auroral absorption boost
+  const M = 2.85+0.45*g;                             // M(3000)F2 factor
+  return {chi, foE, foF1, foF2, hmF2:1490/M-176, foD, aur};
+}
+
+const NTH=720, DTH=0.5;                 // ionosphere samples along the great circle (deg)
+const H0=50, H1=1000, DH=2.5, NH=Math.round((H1-H0)/DH)+1;
+let G = null;                            // current ionosphere along the path
+
+function chap(z){ return z<-6 ? 0 : Math.exp(0.5*(1-z-Math.exp(-z))); }
+function prof(h,foD,foE,foF1,foF2,hm,aur,es){
+  let v=0;
+  if (h<130) v += foD*foD*(1+aur)*chap((h-82)/7);
+  if (h<250) v += foE*foE*chap((h-110)/10);
+  if (es>0 && h>94 && h<116) v += es*es*Math.exp(-(((h-105)/2.2)**2));
+  const f2 = foF2*foF2*chap((h-hm)/(h<hm?48:65));
+  if (foF1>0){ const f1=foF1*foF1*chap((h-195)/28); v += Math.sqrt(Math.sqrt(f1*f1*f1*f1+f2*f2*f2*f2)); }
+  else v += f2;
+  return v;
+}
+// plasma frequency squared (MHz²) at height h (km), angle th (deg along path)
+function fp2At(h, th){
+  if (h<55 || h>1400) return 0;
+  let t = th/DTH; t -= Math.floor(t/NTH)*NTH;
+  let i = t|0; if (i>=NTH) i=0;
+  const w=t-i, a=1-w, j=i+1, g=G;
+  return prof(h, g.foD[i]*a+g.foD[j]*w, g.foE[i]*a+g.foE[j]*w, g.foF1[i]*a+g.foF1[j]*w,
+              g.foF2[i]*a+g.foF2[j]*w, g.hm[i]*a+g.hm[j]*w, g.aur[i]*a+g.aur[j]*w, g.es[i]*a+g.es[j]*w);
+}
+function ionoAt(th){
+  let t=th/DTH; t-=Math.floor(t/NTH)*NTH; let i=t|0; if(i>=NTH)i=0; const w=t-i,a=1-w,j=i+1,g=G;
+  const o={}; for (const k of ['foD','foE','foF1','foF2','hm','aur','es','chi','lat','lon']) o[k]=g[k][i]*a+g[k][j]*w;
+  return o;
+}
+function layerAt(h, th){
+  const P=ionoAt(th);
+  const c={ D:P.foD*P.foD*(1+P.aur)*chap((h-82)/7), E:P.foE*P.foE*chap((h-110)/10),
+            Es:P.es>0?P.es*P.es*Math.exp(-(((h-105)/2.2)**2)):0,
+            F1:P.foF1>0?P.foF1*P.foF1*chap((h-195)/28):0, F2:P.foF2*P.foF2*chap((h-P.hm)/(h<P.hm?48:65)) };
+  let best='F2',bv=-1; for (const k in c) if (c[k]>bv){bv=c[k];best=k;}
+  return best;
+}
+// collisional absorption, dB per km
+const NU_K = 0.65;
+const ABS_K = 8.686*5.31e-3*1e12/80.6;
+function absorb(h, fp2, f, n){
+  if (h<55 || h>170 || fp2<=0) return 0;
+  const nu = 1.816e11*Math.exp(-0.15*h)*NU_K, w = 2*Math.PI*f*1e6;
+  return ABS_K*fp2*nu/(w*w+nu*nu)/Math.max(n,0.12);
+}
+
+/* =====================================================================
+   Application state
+   ===================================================================== */
+const S = {
+  call:'AD8MP', grid:'EN82nm', tx:gridToLL('EN82nm'), az:45,
+  f:14.2, el:10, rayMode:'fan', fanA:2, fanB:40, fanS:2, antH:35,
+  time: Math.round(Date.now()/300000)*300000,
+  sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
+  view:'globe', exag:4, anim:true, shade:true, target:null,
+  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res'
+};
+let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
+
+function buildIono(){
+  const R = ssnFromSfi(S.sfi);
+  const sun = sunPos(S.time), sunLag = sunPos(S.time-1.5*3600e3);
+  let scale=1, hmOff=0;
+  const calAt=(lat,lon,fo,hm)=>{ const r=rawIono(lat,lon,sun,sunLag,R,S.kp); if(fo>0) scale=fo/r.foF2; if(hm>0) hmOff=hm-r.hmF2; };
+  CAL = {label:`Model — sun position + solar flux ${S.sfi} (SSN≈${Math.round(R)})`};
+  if (S.src==='manual' && +S.mFoF2>0){
+    let hm=NaN; const muf=parseFloat(S.mMUF);
+    if (muf>0){ const M=muf/S.mFoF2; hm=1490/M-176; }
+    calAt(S.tx.lat,S.tx.lon,+S.mFoF2,hm);
+    CAL = {label:`Your values: foF2 ${(+S.mFoF2).toFixed(1)} MHz${muf>0?`, MUF(3000) ${muf.toFixed(1)} MHz`:''} at ${S.grid}`};
+  } else if (S.src==='live'){
+    const st=liveStation();
+    if (st){
+      let hm=st.hmf2>0?st.hmf2:NaN; if(!(hm>0) && st.mufd>0) hm=1490/(st.mufd/st.fof2)-176;
+      calAt(st.lat,st.lon,st.fof2,hm);
+      CAL = {label:`Live: ${st.name} ionosonde, foF2 ${st.fof2.toFixed(2)} MHz${st.mufd?`, MUF(3000) ${st.mufd.toFixed(1)} MHz`:''} (${ageTxt(st.t)})`};
+    } else CAL = {label:'Live data not loaded yet — using model. Press “Fetch live…”.'};
+  }
+  scale=clamp(scale,0.25,3.5); hmOff=clamp(hmOff,-150,220);
+  const N=NTH+1, mk=()=>new Float32Array(N);
+  const g={foD:mk(),foE:mk(),foF1:mk(),foF2:mk(),hm:mk(),aur:mk(),es:mk(),chi:mk(),lat:mk(),lon:mk(),sun,R};
+  for (let i=0;i<N;i++){
+    const d=i*DTH*D2R*RE, p=destPoint(S.tx.lat,S.tx.lon,S.az,d);
+    const r=rawIono(p.lat,p.lon,sun,sunLag,R,S.kp);
+    const foF2=r.foF2*scale;
+    let foF1=Math.min(r.foF1,0.92*foF2); const foE=Math.min(r.foE,0.88*foF2);
+    if (foF1<foE*1.08) foF1=0;
+    g.foD[i]=r.foD; g.foE[i]=foE; g.foF1[i]=foF1; g.foF2[i]=foF2;
+    g.hm[i]=clamp(r.hmF2+hmOff,220,520); g.aur[i]=r.aur; g.chi[i]=r.chi; g.lat[i]=p.lat; g.lon[i]=p.lon;
+    if (S.es){ const dd=Math.min(Math.abs(d-S.esAt),CIRC-Math.abs(d-S.esAt)); g.es[i]=S.foEs*Math.exp(-((dd/450)**2)); }
+  }
+  G=g;
+  // plasma-frequency grid for drawing
+  const fpg=new Float32Array(NTH*NH);
+  for (let i=0;i<NTH;i++) for (let j=0;j<NH;j++) fpg[i*NH+j]=Math.sqrt(fp2At(H0+j*DH,i*DTH));
+  G.fpg=fpg;
+}
+
+/* =====================================================================
+   Ray tracer (Haselgrove equations in 2-D, Earth-centred coordinates)
+   dx/dτ = p,  dp/dτ = ½∇(n²),  |p| = n
+   ===================================================================== */
+const K1=new Float64Array(4),K2=new Float64Array(4),K3=new Float64Array(4),K4=new Float64Array(4);
+function deriv(x,y,px,py,f2,o){
+  o[0]=px; o[1]=py; o[2]=0; o[3]=0;
+  const r=Math.sqrt(x*x+y*y), h=r-RE;
+  if (h<54 || h>1401) return;
+  const a=Math.atan2(x,y)*R2D;
+  const c=fp2At(h,a), cr=fp2At(h+0.02,a), ct=fp2At(h,a+(0.3/r)*R2D);
+  if (c===0 && cr===0 && ct===0) return;
+  const gr=-(cr-c)/0.02/f2, gt=-(ct-c)/0.3/f2, ux=x/r, uy=y/r;
+  o[2]=0.5*(gr*ux+gt*uy); o[3]=0.5*(gr*uy-gt*ux);
+}
+const GROUND_LOSS = 2.0;   // dB per ground reflection
+const LOSS_MAX = 150;      // dB, ray considered absorbed
+function traceRay(el, f, opt={}){
+  const maxHops=opt.maxHops||1e9, rec=opt.record!==false, stopDist=opt.stopDist||CIRC;
+  const f2=f*f, esOn=S.es;
+  let x=0, y=RE, px=Math.cos(el*D2R), py=Math.sin(el*D2R);
+  let ang=0, prevA=0, loss=0, s=0, lastRec=0, prevVr=py, fate='steps', maxH=0;
+  const pts=rec?[0,0,0]:null, landings=[], apexes=[];
+  for (let step=0; step<400000; step++){
+    let r=Math.sqrt(x*x+y*y), h=r-RE;
+    const fp=(h>=55&&h<=1400)?fp2At(h,Math.atan2(x,y)*R2D):0, ratio=fp/f2;
+    let ds;
+    if (fp<=0) ds=(h<40||h>1300)?20:5;
+    else { const nn=1-ratio; ds = nn<0.08?0.4:(nn<0.5?1.0:(ratio>0.03?2:3.5)); if (h<130) ds=Math.min(ds,1.5); if (esOn && h>92 && h<118) ds=Math.min(ds,0.4); }
+    const pn=Math.sqrt(px*px+py*py), dt=ds/Math.max(pn,0.15);
+    deriv(x,y,px,py,f2,K1);
+    deriv(x+.5*dt*K1[0],y+.5*dt*K1[1],px+.5*dt*K1[2],py+.5*dt*K1[3],f2,K2);
+    deriv(x+.5*dt*K2[0],y+.5*dt*K2[1],px+.5*dt*K2[2],py+.5*dt*K2[3],f2,K3);
+    deriv(x+dt*K3[0],y+dt*K3[1],px+dt*K3[2],py+dt*K3[3],f2,K4);
+    const ox=x, oy=y;
+    x += dt/6*(K1[0]+2*K2[0]+2*K3[0]+K4[0]);   y += dt/6*(K1[1]+2*K2[1]+2*K3[1]+K4[1]);
+    px+= dt/6*(K1[2]+2*K2[2]+2*K3[2]+K4[2]);   py+= dt/6*(K1[3]+2*K2[3]+2*K3[3]+K4[3]);
+    const seg=Math.hypot(x-ox,y-oy); s+=seg;
+    r=Math.sqrt(x*x+y*y); h=r-RE;
+    const fpN=(h>=55&&h<=1400)?fp2At(h,Math.atan2(x,y)*R2D):0, n2=1-fpN/f2;
+    if (n2>1e-4){ const k=Math.sqrt(n2)/Math.sqrt(px*px+py*py); px*=k; py*=k; }
+    if (fpN>0) loss += absorb(h,fpN,f,Math.sqrt(Math.max(n2,0)))*seg;
+    // unwrap angle along the great circle
+    const a=Math.atan2(x,y); let da=a-prevA; if(da>Math.PI)da-=2*Math.PI; if(da<-Math.PI)da+=2*Math.PI; ang+=da; prevA=a;
+    const dist=ang*RE; if (h>maxH) maxH=h;
+    const vr=(px*x+py*y)/r;
+    let ev=false;
+    if (prevVr>0 && vr<=0 && h>50){ apexes.push({th:ang*R2D, h, dist, layer:layerAt(h,ang*R2D)}); ev=true; }
+    prevVr=vr;
+    if (r<RE){
+      x*=RE/r; y*=RE/r; r=RE; h=0;
+      const v=(px*x+py*y)/RE;
+      if (v<0){ px-=2*v*x/RE; py-=2*v*y/RE; }
+      landings.push({th:ang*R2D, dist, loss, path:s}); loss+=GROUND_LOSS; prevVr=1; ev=true;
+      if (landings.length>=maxHops){ fate='ground'; if(rec) pts.push(ang*R2D,0,loss); break; }
+    }
+    if (rec && (ev || s-lastRec >= (ratio>0.3?1.5:(fp>0?4:25)))){ pts.push(ang*R2D,h,loss); lastRec=s; }
+    if (dist>=CIRC){ fate='around'; break; }
+    if (dist>=stopDist){ fate='stop'; break; }
+    if (h>1400){ fate='space'; break; }
+    if (loss>LOSS_MAX){ fate='absorbed'; break; }
+    if (ang<-0.2){ fate='back'; break; }
+  }
+  if (rec && fate!=='ground') pts.push(ang*R2D,Math.sqrt(x*x+y*y)-RE,loss);
+  const res={el,f,pts,landings,apexes,fate,loss,dist:Math.max(0,ang*RE),maxH};
+  if (rec){ // cumulative path length (true km) for animation
+    const n=pts.length/3, cum=new Float32Array(n); let c=0;
+    for (let i=1;i<n;i++){ const t0=pts[3*i-3]*D2R,h0=pts[3*i-2],t1=pts[3*i]*D2R,h1=pts[3*i+1];
+      c+=Math.hypot((t1-t0)*(RE+(h0+h1)/2),h1-h0); cum[i]=c; }
+    res.cum=cum; res.len=c;
+  }
+  return res;
+}
+function returnsAt(el,f){ return traceRay(el,f,{maxHops:1,record:false,stopDist:12000}).landings.length>0; }
+function mufAtAngle(el){
+  let f=60; if (returnsAt(el,f)) return f;
+  for (f=59.5; f>0.5; f-=0.5) if (returnsAt(el,f)) break;
+  let lo=f, hi=f+0.5; for (let k=0;k<8;k++){ const m=(lo+hi)/2; if(returnsAt(el,m)) lo=m; else hi=m; } return lo;
+}
+function lufAtAngle(el, muf, limitDb=20){
+  const first=f=>{ const r=traceRay(el,f,{maxHops:1,record:false,stopDist:12000}); return r.landings.length?r.landings[0].loss:1e9; };
+  if (first(muf*0.98)>limitDb) return null;
+  let lo=0.3, hi=muf*0.98; for (let k=0;k<18;k++){ const m=(lo+hi)/2; if(first(m)<=limitDb) hi=m; else lo=m; } return hi;
+}
+function hopElev(d,h){ const ps=d/(2*RE); return Math.atan((Math.cos(ps)-RE/(RE+h))/Math.sin(ps))*R2D; }
+
+/* ---------- link budget ---------- */
+const NOISE={city:[76.8,27.7],res:[72.5,27.7],rural:[67.2,27.7],quiet:[53.6,28.6]};
+const MODES={ssb:{bw:2700,good:10,weak:3,name:'SSB'},cw:{bw:500,good:6,weak:0,name:'CW'},ft8:{bw:2500,good:-12,weak:-21,name:'FT8'}};
+const log10=Math.log10;
+function noiseDbm(f){
+  const [c,d]=NOISE[S.noise]||NOISE.res;
+  const Fm=c-d*log10(f), Fg=52-23*log10(f);              // man-made and galactic noise figure, dB
+  const Fa=10*log10(10**(Fm/10)+10**(Fg/10));
+  return Fa+10*log10((MODES[S.mode]||MODES.ssb).bw)-174; // dBm in the receiver bandwidth
+}
+function sUnits(dbm){ if (dbm>=-73) return `S9+${Math.round(dbm+73)}`; const su=9+(dbm+73)/6; return su<0.5?'S0':`S${Math.round(su)}`; }
+function signalAt(L,f){
+  const fspl=32.45+20*log10(f)+20*log10(Math.max(L.path||L.dist,1));
+  const ptx=10*log10(Math.max(S.pwr,0.001)*1000);
+  const prx=ptx+(+S.gt||0)+(+S.gr||0)-fspl-L.loss-(+S.xloss||0);
+  const snr=prx-noiseDbm(f), m=MODES[S.mode]||MODES.ssb;
+  const q=snr>=m.good?'good':(snr>=m.weak?'weak':'none');
+  return {prx,fspl,snr,s:sUnits(prx),q};
+}
+const QTXT={good:'solid copy',weak:'weak / marginal',none:'below the noise'};
+const QCOL={good:'var(--good)',weak:'var(--warn)',none:'var(--bad)'};
+function sigHtml(L,f){ const g=signalAt(L,f);
+  return `<span style="color:${QCOL[g.q]}">${g.s}</span> <span class="muted">${g.prx.toFixed(0)} dBm · SNR ${g.snr>=0?'+':''}${g.snr.toFixed(0)} dB · ${QTXT[g.q]}</span>`; }
+
+function rayColor(i,n,ray){
+  if (S.rayMode==='sweep'){ const k=BANDS.findIndex(b=>Math.abs(b[1]-ray.f)<1e-6); return BAND_COL[k<0?0:k]; }
+  if (S.rayMode==='single') return '#4fc3f7';
+  const t=n>1?i/(n-1):0; return `hsl(${Math.round(0+t*275)},90%,62%)`;
+}
+function traceAll(){
+  let list=[];
+  if (S.rayMode==='single') list=[{el:S.el,f:S.f}];
+  else if (S.rayMode==='sweep') list=BANDS.map(b=>({el:S.el,f:b[1],label:b[0]}));
+  else {
+    const a=clamp(Math.min(S.fanA,S.fanB),0.1,90), b=clamp(Math.max(S.fanA,S.fanB),0.1,90), st=Math.max(0.25,+S.fanS||1);
+    for (let e=a, k=0; e<=b+1e-9 && k<120; e+=st, k++) list.push({el:+e.toFixed(3),f:S.f});
+    if (!list.some(o=>Math.abs(o.el-S.el)<1e-6)) list.push({el:S.el,f:S.f});
+    list.sort((p,q)=>p.el-q.el);
+  }
+  RAYS=list.map(o=>{ const r=traceRay(o.el,o.f); r.label=o.label; return r; });
+  RAYS.forEach((r,i)=>r.color=rayColor(i,RAYS.length,r));
+  if (S.rayMode==='sweep'){ let b=0,bd=1e9; RAYS.forEach((r,i)=>{const d=Math.abs(r.f-S.f); if(d<bd){bd=d;b=i;}}); SEL=b; }
+  else { SEL=Math.max(0,RAYS.findIndex(r=>Math.abs(r.el-S.el)<1e-6)); }
+}
+
+/* =====================================================================
+   Live data
+   ===================================================================== */
+function parseT(t){ if(!t) return NaN; let s=String(t).trim().replace(' ','T'); if(!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s+='Z'; return Date.parse(s); }
+function ageTxt(t){ if(!(t>0)) return 'time unknown'; const m=Math.round((Date.now()-t)/60000); return m<90?`${m} min old`:`${(m/60).toFixed(1)} h old`; }
+let STATIONS=[], STATION_IDX=0;
+function controlPoint(){ return destPoint(S.tx.lat,S.tx.lon,S.az,1000); }
+function rebuildStations(){
+  STATIONS=[];
+  if (!LIVE || !LIVE.stations) return;
+  const cp=controlPoint();
+  for (const s of LIVE.stations){
+    const t=parseT(s.time);
+    if (!(s.fof2>0.5) || !(t>0) || Date.now()-t>8*3600e3) continue;
+    if (s.cs!=null && s.cs>=0 && s.cs<10) continue;
+    STATIONS.push({name:s.name||s.code, code:s.code, lat:s.lat, lon:s.lon, fof2:s.fof2, mufd:s.mufd, hmf2:s.hmf2, t,
+                   cs:s.cs, d:bearingDist(cp,{lat:s.lat,lon:s.lon}).dist});
+  }
+  STATIONS.sort((a,b)=>a.d-b.d);
+  const sel=$('station'); sel.innerHTML='';
+  STATIONS.forEach((s,i)=>{ const o=document.createElement('option'); o.value=i;
+    o.textContent=`${s.name} — ${Math.round(s.d)} km · foF2 ${s.fof2.toFixed(1)}${s.mufd?` · MUF ${s.mufd.toFixed(1)}`:''} · ${ageTxt(s.t)}`; sel.appendChild(o); });
+  STATION_IDX=0; sel.value=0;
+}
+function liveStation(){ return STATIONS[STATION_IDX]||null; }
+async function fetchLive(){
+  $('liveTxt').textContent='Contacting prop.kc2g.com and NOAA SWPC…';
+  $('fetchBtn').disabled=true;
+  try{
+    const r=await fetch('/api/live',{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    LIVE=await r.json();
+    const notes=[];
+    if (LIVE.sfi>0){ S.sfi=Math.round(LIVE.sfi); notes.push(`Solar flux ${S.sfi}`); }
+    if (LIVE.kp!=null){ S.kp=Math.round(LIVE.kp*100)/100; notes.push(`Kp ${S.kp}`); }
+    S.time=Math.round(Date.now()/60000)*60000;
+    S.src='live';
+    rebuildStations();
+    notes.push(`${STATIONS.length} current ionosondes`);
+    if (LIVE.errors && LIVE.errors.length) notes.push('some sources failed: '+LIVE.errors.join('; '));
+    $('liveTxt').textContent=`Fetched ${new Date().toUTCString().slice(17,22)} UTC — ${notes.join(' · ')}. Stations are sorted by distance from the first-hop control point (1000 km along your beam).`;
+  }catch(e){
+    $('liveTxt').textContent='Could not fetch live data ('+e.message+'). Check your internet connection; the model is still available.';
+  }
+  $('fetchBtn').disabled=false;
+  syncUI(); update('all');
+}
+
+/* =====================================================================
+   UI wiring
+   ===================================================================== */
+function bandOptions(){
+  const b=$('band'); b.innerHTML='';
+  BANDS.forEach(([n,f])=>{const o=document.createElement('option'); o.value=f; o.textContent=`${n} — ${f} MHz`; b.appendChild(o);});
+  const o=document.createElement('option'); o.value=''; o.textContent='Custom'; b.appendChild(o);
+}
+function toUtcInput(ms){ return new Date(ms).toISOString().slice(0,16); }
+function syncUI(){
+  $('call').value=S.call; $('grid').value=S.grid;
+  $('llTxt').textContent=`${S.tx.lat.toFixed(3)}°, ${S.tx.lon.toFixed(3)}° (${llToGrid(S.tx.lat,S.tx.lon).slice(0,6)})`;
+  $('az').value=Math.round(S.az); $('azR').value=Math.round(S.az);
+  $('freq').value=S.f; const bi=BANDS.findIndex(b=>Math.abs(b[1]-S.f)<1e-6); $('band').value=bi>=0?BANDS[bi][1]:'';
+  $('lamTxt').textContent=`λ = ${(299.792458/S.f).toFixed(1)} m`;
+  $('el').value=S.el; $('elR').value=S.el;
+  $('rayMode').value=S.rayMode; $('fanRow').style.display=S.rayMode==='fan'?'':'none';
+  $('fanA').value=S.fanA; $('fanB').value=S.fanB; $('fanS').value=S.fanS; $('antH').value=S.antH;
+  $('utc').value=toUtcInput(S.time);
+  const d=new Date(S.time); $('tR').value=d.getUTCHours()*60+d.getUTCMinutes();
+  $('sfi').value=S.sfi; $('sfiR').value=S.sfi; $('ssnTxt').textContent=`≈ sunspot number ${Math.round(ssnFromSfi(S.sfi))}`;
+  $('kp').value=S.kp; $('kpR').value=S.kp;
+  $('srcMode').value=S.src; $('manualBox').style.display=S.src==='manual'?'':'none'; $('liveBox').style.display=S.src==='live'?'':'none';
+  $('mFoF2').value=S.mFoF2; $('mMUF').value=S.mMUF;
+  $('esOn').checked=S.es; $('foEs').value=S.foEs; $('esAt').value=S.esAt; $('esRow').style.display=S.es?'':'none';
+  $('viewMode').value=S.view; $('exag').value=S.exag; $('exagTxt').textContent=S.exag+'×';
+  $('animOn').checked=S.anim; $('shadeOn').checked=S.shade;
+  $('pwr').value=S.pwr; $('pwrTxt').textContent=`= ${(10*log10(Math.max(S.pwr,0.001)*1000)).toFixed(1)} dBm`;
+  $('gt').value=S.gt; $('gr').value=S.gr; $('xloss').value=S.xloss; $('mode').value=S.mode; $('noise').value=S.noise;
+  if (S.target) $('targetTxt').innerHTML=`Target ${S.target.name}: bearing ${S.target.az.toFixed(1)}°, distance ${fmtKm(S.target.dist)}`;
+}
+function setTarget(str){
+  const ll=gridToLL(str);
+  if(!ll){ $('targetTxt').textContent='Enter a Maidenhead grid (e.g. JN58, PM95vr) or lat,lon (e.g. -33.9,151.2)'; return false; }
+  const bd=bearingDist(S.tx,ll);
+  S.target={...ll, az:bd.az, dist:bd.dist, name:str.trim()};
+  S.az=Math.round(bd.az*10)/10;
+  return true;
+}
+function bind(id,ev,fn){ $(id).addEventListener(ev,fn); }
+function wire(){
+  bandOptions();
+  bind('call','input',e=>{S.call=e.target.value; update('draw');});
+  bind('grid','change',e=>{ const ll=gridToLL(e.target.value); if(ll){S.grid=e.target.value.trim(); S.tx=ll; if(S.target) setTarget(S.target.name); refit(); update('all');} else e.target.value=S.grid; });
+  const azSet=v=>{S.az=((+v%360)+360)%360; refit(); update('all');};
+  bind('azR','input',e=>azSet(e.target.value)); bind('az','change',e=>azSet(e.target.value));
+  bind('aimBtn','click',()=>{ if(setTarget($('target').value)){ refit(); update('all'); } });
+  bind('target','keydown',e=>{ if(e.key==='Enter') $('aimBtn').click(); });
+  bind('band','change',e=>{ if(e.target.value){S.f=+e.target.value; update('rays');} });
+  bind('freq','change',e=>{ const v=+e.target.value; if(v>=0.3&&v<=150){S.f=v; update('rays');} });
+  const elSet=v=>{ v=clamp(+v,0.1,90); if(!(v>0)) return; S.el=v;
+    if (S.rayMode==='fan'){ const i=RAYS.findIndex(r=>Math.abs(r.el-v)<1e-6); if(i>=0){SEL=i; update('sel'); return;} }
+    update('rays'); };
+  bind('elR','input',e=>elSet(e.target.value)); bind('el','change',e=>elSet(e.target.value));
+  bind('rayMode','change',e=>{S.rayMode=e.target.value; refit(); update('rays');});
+  for (const k of ['fanA','fanB','fanS']) bind(k,'change',e=>{S[k]=+e.target.value; refit(); update('rays');});
+  bind('antH','change',e=>{S.antH=Math.max(1,+e.target.value);});
+  bind('antBtn','click',()=>{ const lam=299.792458/S.f, hm=S.antH*0.3048, sn=lam/(4*hm);
+    S.el=Math.round((sn>=1?90:Math.asin(sn)*R2D)*10)/10;
+    MSG=`A horizontal dipole ${S.antH} ft (${(hm/lam).toFixed(2)} λ) high on ${S.f} MHz has its main lobe at ${S.el}° above the horizon (flat ground).`;
+    update('rays'); });
+  bind('bestBtn','click',bestAngle);
+  bind('utc','change',e=>{ const t=Date.parse(e.target.value+':00Z'); if(t>0){S.time=t; update('all');} });
+  bind('tR','input',e=>{ const d=new Date(S.time); S.time=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+(+e.target.value)*60000; update('all'); });
+  bind('nowBtn','click',()=>{S.time=Math.round(Date.now()/60000)*60000; update('all');});
+  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>preset(b.dataset.preset)));
+  bind('playBtn','click',togglePlay);
+  const sfiSet=v=>{S.sfi=clamp(Math.round(+v),60,350); update('all');};
+  bind('sfiR','input',e=>sfiSet(e.target.value)); bind('sfi','change',e=>sfiSet(e.target.value));
+  const kpSet=v=>{S.kp=clamp(+v,0,9); update('all');};
+  bind('kpR','input',e=>kpSet(e.target.value)); bind('kp','change',e=>kpSet(e.target.value));
+  bind('srcMode','change',e=>{S.src=e.target.value; if(S.src==='live' && !LIVE) fetchLive(); update('all');});
+  bind('mFoF2','change',e=>{S.mFoF2=+e.target.value; update('all');});
+  bind('mMUF','change',e=>{S.mMUF=e.target.value; update('all');});
+  bind('fetchBtn','click',fetchLive);
+  bind('station','change',e=>{STATION_IDX=+e.target.value; update('all');});
+  bind('esOn','change',e=>{S.es=e.target.checked; update('all');});
+  bind('foEs','change',e=>{S.foEs=+e.target.value; update('all');});
+  bind('esAt','change',e=>{S.esAt=+e.target.value; update('all');});
+  bind('viewMode','change',e=>{S.view=e.target.value; refit(); update('draw');});
+  bind('exag','input',e=>{S.exag=+e.target.value; refit(); update('draw');});
+  bind('animOn','change',e=>{S.anim=e.target.checked; update('draw');});
+  bind('shadeOn','change',e=>{S.shade=e.target.checked; update('draw');});
+  bind('fitBtn','click',()=>{refit(); update('draw');});
+  for (const k of ['pwr','gt','gr','xloss']) bind(k,'change',e=>{ const v=parseFloat(e.target.value); if(isFinite(v)){ S[k]=k==='pwr'?Math.max(0.01,v):v; } update('draw'); });
+  bind('mode','change',e=>{S.mode=e.target.value; update('draw');});
+  bind('noise','change',e=>{S.noise=e.target.value; update('draw');});
+}
+
+function chiAtTx(ms){ return zenith(S.tx.lat,S.tx.lon,sunPos(ms)); }
+function preset(kind){
+  const d=new Date(S.time), day0=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  let best=null, bv=kind==='noon'?1e9:-1e9, prev=chiAtTx(day0-60000);
+  for (let m=0;m<=1440;m+=2){
+    const t=day0+m*60000, c=chiAtTx(t);
+    if (kind==='noon' && c<bv){bv=c;best=t;}
+    if (kind==='night' && c>bv){bv=c;best=t;}
+    if (kind==='dawn' && prev>90 && c<=90 && best===null) best=t;
+    if (kind==='dusk' && prev<90 && c>=90 && best===null) best=t;
+    prev=c;
+  }
+  if (best===null){ MSG='The sun does not rise or set at your station on this date (polar day/night).'; update('draw'); return; }
+  S.time=Math.round(best/60000)*60000;
+  MSG={noon:'Local solar noon at your station: full daytime ionosphere, strong D-layer absorption on the low bands.',
+       night:'Local midnight: D and F1 layers gone, E weak, F2 reduced and higher — low bands open, high bands close.',
+       dawn:'Sunrise at your station: you are on the grey line — D layer not yet formed here, while the terminator path stays low-absorption.',
+       dusk:'Sunset at your station: you are on the grey line — D layer collapsing quickly while F2 is still well ionised.'}[kind];
+  update('all');
+}
+let playing=false;
+function togglePlay(){ playing=!playing; $('playBtn').classList.toggle('on',playing); $('playBtn').textContent=playing?'■ Stop':'▶ 24 h'; if(playing) playStep(); }
+function playStep(){ if(!playing) return; S.time+=10*60000; update('all'); setTimeout(playStep, 90); }
+
+function bestAngle(){
+  if (!S.target){ if(!setTarget($('target').value)){ MSG='Enter a target in “Aim at” first (grid square or lat,lon).'; update('draw'); return; } }
+  else { S.az=Math.round(S.target.az*10)/10; }
+  showBusy(true);
+  setTimeout(()=>{
+    buildIono();
+    const D=S.target.dist; let best=null;
+    const test=el=>{ const r=traceRay(el,S.f,{record:false,stopDist:D+2500});
+      for (let k=0;k<r.landings.length;k++){ const L=r.landings[k], err=Math.abs(L.dist-D), score=err+L.loss*15;
+        if (!best || score<best.score) best={el,err,loss:L.loss,hops:k+1,dist:L.dist,score,L}; } };
+    for (let el=1; el<=75; el+=1) test(el);
+    if (best){ const c=best.el; for (let el=Math.max(0.2,c-1); el<=c+1; el+=0.1) test(+el.toFixed(2)); }
+    if (best && best.err<600){
+      S.el=Math.round(best.el*10)/10;
+      MSG=`Best take-off angle for ${S.target.name} at ${S.f} MHz: <b>${S.el}°</b> — ${best.hops} hop${best.hops>1?'s':''}, lands ${Math.round(best.dist).toLocaleString()} km from you (target ${Math.round(D).toLocaleString()} km), ≈${best.loss.toFixed(0)} dB absorption + ground losses. Expected signal there: ${sigHtml(best.L,S.f)}.`;
+    } else MSG=`No take-off angle between 1° and 75° brings ${S.f} MHz down within 600 km of ${S.target.name} under these conditions. Try another band or time.`;
+    showBusy(false); refit(); update('all');
+  },30);
+}
+
+/* =====================================================================
+   Update scheduling
+   ===================================================================== */
+let pending={iono:false,rays:false,draw:false,sel:false}, timer=null, autoFit=true;
+function refit(){ autoFit=true; }
+function update(what){
+  if (what==='all'){ pending.iono=pending.rays=pending.draw=true; }
+  else if (what==='rays'){ pending.rays=pending.draw=true; }
+  else if (what==='sel'){ pending.sel=pending.draw=true; }
+  else pending.draw=true;
+  if (timer) return;
+  timer=setTimeout(runUpdate, 15);
+}
+function showBusy(b){ $('busy').style.display=b?'block':'none'; }
+function runUpdate(){
+  timer=null;
+  const p=pending; pending={iono:false,rays:false,draw:false,sel:false};
+  const t0=performance.now();
+  if (p.iono || !G){ buildIono(); TEX.dirty=true; MAPDIRTY=true; }
+  if (p.rays || p.iono){ traceAll(); TEX.dirty=true; MAPDIRTY=true; if(autoFit) fitView(); }
+  if (p.sel){ MAPDIRTY=true; }
+  syncUI(); renderInfo();
+  STATIC_DIRTY=true; if (p.sel) MAPDIRTY=true;
+  if (!S.anim) drawFrame(performance.now());
+  window.__lastUpdateMs=performance.now()-t0;
+}
+
+/* =====================================================================
+   Main view rendering
+   ===================================================================== */
+const cv=$('view'), ctx=cv.getContext('2d');
+const stat=document.createElement('canvas'), sctx=stat.getContext('2d');
+let W=800,H=600,DPR=1, STATIC_DIRTY=true;
+const V={cx:400,cy:3000,sc:0.1,rot:0, ox:30,oy:550,sx:0.02,sy:0.5};
+const TEX={dirty:true, flat:null, flatF:null};
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1;
+  W=Math.max(100,r.width); H=Math.max(100,r.height);
+  cv.width=stat.width=Math.round(W*DPR); cv.height=stat.height=Math.round(H*DPR);
+  if (autoFit) fitView();
+  STATIC_DIRTY=true; resizeMap();
+}
+const LUT=(()=>{ const stops=[[0,[25,10,70,0]],[0.08,[60,25,130,70]],[0.25,[50,70,180,115]],[0.45,[30,150,170,140]],[0.65,[110,200,100,155]],[0.85,[240,215,80,170]],[1,[255,240,200,185]]];
+  const L=new Uint8ClampedArray(256*4);
+  for(let i=0;i<256;i++){ const t=i/255; let k=0; while(k<stops.length-2 && t>stops[k+1][0]) k++;
+    const [t0,c0]=stops[k],[t1,c1]=stops[k+1], u=clamp((t-t0)/(t1-t0),0,1);
+    for(let c=0;c<4;c++) L[i*4+c]=c0[c]+(c1[c]-c0[c])*u; }
+  return L; })();
+const FPMAX=16;
+function fpLookup(a,h){ // a deg 0..360, h km
+  const fi=a/DTH, hj=(h-H0)/DH; let i0=fi|0; const wi=fi-i0; i0%=NTH; const i1=(i0+1)%NTH;
+  let j0=hj|0; const wj=hj-j0; if(j0<0) return 0; if(j0>=NH-1) return G.fpg[i0*NH+NH-1];
+  const g=G.fpg;
+  return (g[i0*NH+j0]*(1-wj)+g[i0*NH+j0+1]*wj)*(1-wi)+(g[i1*NH+j0]*(1-wj)+g[i1*NH+j0+1]*wj)*wi;
+}
+function contourF(){ return S.rayMode==='sweep'?0:S.f; }
+function shadePixel(d,o,fp,fc){
+  let li=Math.min(255,(fp/FPMAX*255)|0);
+  d[o]=LUT[li*4]; d[o+1]=LUT[li*4+1]; d[o+2]=LUT[li*4+2]; d[o+3]=LUT[li*4+3];
+  if (fc>0 && Math.abs(fp-fc)<fc*0.015+0.04){ d[o]=255; d[o+1]=255; d[o+2]=255; d[o+3]=210; }
+}
+function buildFlatTex(){
+  const c=document.createElement('canvas'); c.width=NTH; c.height=NH; const x=c.getContext('2d');
+  const img=x.createImageData(NTH,NH), d=img.data, fc=contourF();
+  for (let j=0;j<NH;j++){ const h=H1-j*DH; for(let i=0;i<NTH;i++){ const fp=fpLookup(i*DTH,h); shadePixel(d,(j*NTH+i)*4,fp,fc); } }
+  x.putImageData(img,0,0); TEX.flat=c;
+}
+function buildGlobeTex(){
+  const q=1.5, tw=Math.ceil(W/q), th=Math.ceil(H/q);
+  const c=document.createElement('canvas'); c.width=tw; c.height=th; const x=c.getContext('2d');
+  const img=x.createImageData(tw,th), d=img.data, k=S.exag, r0=RE+55*k, r1=RE+H1*k, fc=contourF();
+  for (let py=0;py<th;py++){
+    const wy=(V.cy-(py+0.5)*q)/V.sc;
+    for (let px=0;px<tw;px++){
+      const wx=((px+0.5)*q-V.cx)/V.sc, rr=Math.sqrt(wx*wx+wy*wy);
+      if (rr<r0||rr>r1) continue;
+      let a=(Math.atan2(wx,wy)-V.rot)*R2D; a-=Math.floor(a/360)*360;
+      const fp=fpLookup(a,(rr-RE)/k); if (fp<0.05) continue;
+      shadePixel(d,(py*tw+px)*4,fp,fc);
+    }
+  }
+  x.putImageData(img,0,0); TEX.globe=c;
+}
+// transforms
+function gx(th,h){ const r=(RE+h*S.exag)*V.sc, a=th*D2R+V.rot; return [V.cx+r*Math.sin(a), V.cy-r*Math.cos(a)]; }
+function fxy(th,h){ return [V.ox+th*D2R*RE*V.sx, V.oy-h*V.sy]; }
+function P(th,h){ return S.view==='globe'?gx(th,h):fxy(th,h); }
+
+function fitView(){
+  autoFit=true;
+  let maxTh=3, maxH=420;
+  for (const r of RAYS){ maxTh=Math.max(maxTh,r.dist/RE*R2D); for(const a of r.apexes) maxH=Math.max(maxH,a.h); if(r.fate==='space') maxH=Math.max(maxH,700); }
+  if (G) maxH=Math.max(maxH, G.hm[0]+80);
+  V.rot=0;
+  if (S.view==='globe'){
+    const k=S.exag;
+    if (maxTh>140){ const Rd=RE+(maxH+60)*k; V.sc=Math.min(W,H)/(2*Rd*1.06); V.cx=W/2; V.cy=H/2; }
+    else {
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const a0=-Math.max(2,maxTh*0.06), a1=maxTh*1.04+1.5;
+      for (let a=a0;a<=a1+1e-9;a+=(a1-a0)/40){ for (const h of [0,maxH*1.12]){ const r=RE+h*k, x=r*Math.sin(a*D2R), y=r*Math.cos(a*D2R); x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);} }
+      V.sc=Math.min(W/(x1-x0),(H-20)/(y1-y0))*0.94; V.cx=W/2-V.sc*(x0+x1)/2; V.cy=H/2+V.sc*(y0+y1)/2;
+    }
+  } else {
+    const xr=Math.max(800,maxTh*D2R*RE*1.05+300);
+    V.sx=(W-90)/xr; V.ox=72; V.sy=(H-45)/(maxH*1.12); V.oy=H-30;
+  }
+  STATIC_DIRTY=true; TEX.dirty=true;
+}
+
+function regimeColor(chi){ return chi<84?'#f6c85f':(chi<=96?'#ff7f50':'#2e5aa8'); }
+function renderStatic(){
+  const c=sctx; c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,W,H);
+  if (!G) return;
+  const bg=c.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#050914'); bg.addColorStop(1,'#0c1730'); c.fillStyle=bg; c.fillRect(0,0,W,H);
+  // stars
+  c.fillStyle='rgba(255,255,255,0.55)'; let seed=7; const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
+  for (let i=0;i<160;i++){ c.globalAlpha=0.2+rnd()*0.6; c.fillRect(rnd()*W,rnd()*H,1.2,1.2); } c.globalAlpha=1;
+  if (S.view==='globe') renderGlobe(c); else renderFlat(c);
+  STATIC_DIRTY=false;
+}
+function renderGlobe(c){
+  const k=S.exag, Rpx=RE*V.sc;
+  // atmosphere glow
+  const gl=c.createRadialGradient(V.cx,V.cy,Rpx*0.98,V.cx,V.cy,(RE+60*k)*V.sc);
+  gl.addColorStop(0,'rgba(80,160,255,0.35)'); gl.addColorStop(1,'rgba(80,160,255,0)');
+  c.fillStyle=gl; c.beginPath(); c.arc(V.cx,V.cy,(RE+60*k)*V.sc,0,2*Math.PI); c.fill();
+  // ionosphere shading
+  if (S.shade){ if (TEX.dirty || !TEX.globe){ buildGlobeTex(); buildFlatTex(); TEX.dirty=false; }
+    c.imageSmoothingEnabled=true; c.drawImage(TEX.globe,0,0,W,H); }
+  // Earth
+  const eg=c.createRadialGradient(V.cx,V.cy-Rpx*0.3,Rpx*0.1,V.cx,V.cy,Rpx);
+  eg.addColorStop(0,'#1d3d5c'); eg.addColorStop(1,'#0d2236');
+  c.fillStyle=eg; c.beginPath(); c.arc(V.cx,V.cy,Rpx,0,2*Math.PI); c.fill();
+  // day/night ground ring
+  c.lineWidth=6; c.lineCap='butt';
+  for (let i=0;i<NTH;i+=2){ const a0=i*DTH, a1=a0+2*DTH+0.05;
+    c.strokeStyle=regimeColor(G.chi[i]); c.beginPath(); c.arc(V.cx,V.cy,Rpx-3,(a0-90)*D2R+V.rot,(a1-90)*D2R+V.rot); c.stroke(); }
+  // layer guide circles
+  c.setLineDash([3,5]); c.lineWidth=1; c.strokeStyle='rgba(200,220,255,0.18)';
+  for (const h of [100,200,300,400,600,800]){ c.beginPath(); c.arc(V.cx,V.cy,(RE+h*k)*V.sc,0,2*Math.PI); c.stroke(); }
+  c.setLineDash([]);
+  // distance ticks
+  const kmPerPx=1/V.sc; const step=kmPerPx*80<1000?1000:(kmPerPx*80<2500?2500:5000);
+  c.fillStyle='#9fb2d1'; c.strokeStyle='#9fb2d1'; c.font='11px Segoe UI, sans-serif'; c.textAlign='center';
+  for (let d=step; d<CIRC-step*0.6; d+=step){ const a=d/RE*R2D; const [x0,y0]=gx(a,0), [x1,y1]=gx(a,-18/V.sc/k);
+    if (x0<-50||x0>W+50||y0<-50||y0>H+50) continue;
+    c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke();
+    const [tx,ty]=gx(a,-34/V.sc/k); c.fillText((d/1000)+'k km',tx,ty+4); }
+  // layer labels at the station
+  const P0=ionoAt(0); const labs=[['D',78,P0.foD],['E',110,P0.foE],['F1',195,P0.foF1],['F2',P0.hm,P0.foF2]];
+  c.textAlign='right'; c.font='bold 12px Segoe UI, sans-serif';
+  let lastY=-1e9;
+  for (const [n,h,fo] of labs){ if(fo<0.1) continue; const [x,y]=gx(-16/((RE+h*k)*V.sc)*R2D,h);
+    if (x<0||x>W||y<0||y>H || Math.abs(y-lastY)<11) continue; lastY=y;
+    c.fillStyle='rgba(255,255,255,0.9)'; c.fillText(n,x,y+4);
+    c.font='11px Segoe UI, sans-serif'; c.fillStyle='rgba(190,205,230,0.85)'; c.fillText(`${fo.toFixed(1)} MHz`,x-22,y+4); c.font='bold 12px Segoe UI, sans-serif'; }
+  drawRays(c); drawStation(c); drawTarget(c);
+}
+function renderFlat(c){
+  if (S.shade){ if (TEX.dirty || !TEX.flat){ buildFlatTex(); TEX.dirty=false; TEX.globe=null; }
+    c.imageSmoothingEnabled=true;
+    const [x0,yTop]=fxy(0,H1), [x1]=fxy(360,H1), [,yBot]=fxy(0,H0);
+    c.drawImage(TEX.flat,x0,yTop,x1-x0,yBot-yTop); c.drawImage(TEX.flat,x0-(x1-x0),yTop,x1-x0,yBot-yTop); }
+  // ground
+  c.fillStyle='#0d2236'; c.fillRect(0,V.oy,W,H-V.oy);
+  for (let i=0;i<NTH;i++){ const [a]=fxy(i*DTH,0), [b]=fxy((i+1)*DTH,0); if(b<0||a>W) continue;
+    c.fillStyle=regimeColor(G.chi[i]); c.fillRect(a,V.oy,b-a+0.6,5); }
+  // axes
+  c.strokeStyle='rgba(200,220,255,0.15)'; c.fillStyle='#9fb2d1'; c.font='11px Segoe UI, sans-serif'; c.lineWidth=1;
+  const hs=V.sy*100<22?200:100;
+  c.textAlign='right';
+  for (let h=hs; h<=1000; h+=hs){ const [,y]=fxy(0,h); if(y<0) break; c.beginPath(); c.moveTo(62,y); c.lineTo(W,y); c.stroke(); c.fillText(h+' km',58,y+4); }
+  const kmPx=1/V.sx; const st=[100,250,500,1000,2500,5000].find(s=>s/kmPx>70)||10000;
+  c.textAlign='center';
+  for (let d=0; d<=CIRC; d+=st){ const [x]=fxy(d/RE*R2D,0); if(x<30||x>W) continue; c.beginPath(); c.moveTo(x,V.oy); c.lineTo(x,V.oy+9); c.stroke(); c.fillText(d.toLocaleString()+(d===0?'':' km'),x,V.oy+21); }
+  const P0=ionoAt(0); c.textAlign='left'; c.font='bold 12px Segoe UI, sans-serif';
+  for (const [n,h,fo] of [['D',78,P0.foD],['E',110,P0.foE],['F1',195,P0.foF1],['F2',P0.hm,P0.foF2]]){
+    if(fo<0.1) continue; const [x,y]=fxy(0,h); c.fillStyle='rgba(255,255,255,0.85)'; c.fillText(`${n}  ${fo.toFixed(1)} MHz`,Math.max(66,x+6),y-4); }
+  drawRays(c); drawStation(c); drawTarget(c);
+}
+function drawRays(c){
+  c.lineJoin='round'; c.lineCap='round';
+  const order=RAYS.map((r,i)=>i).filter(i=>i!==SEL); order.push(SEL);
+  for (const i of order){
+    const r=RAYS[i]; if(!r) continue; const p=r.pts, n=p.length/3, sel=i===SEL;
+    if (sel){ c.strokeStyle='rgba(255,255,255,0.35)'; c.lineWidth=6; c.beginPath();
+      for (let k=0;k<n;k++){ const [x,y]=P(p[3*k],p[3*k+1]); k?c.lineTo(x,y):c.moveTo(x,y);} c.stroke(); }
+    c.strokeStyle=r.color; c.lineWidth=sel?2.6:1.4;
+    const CH=6;
+    for (let k0=0;k0<n-1;k0+=CH){
+      const k1=Math.min(n-1,k0+CH); const loss=p[3*k0+2];
+      c.globalAlpha=clamp(1-loss/90,0.10,1)*(sel?1:0.85);
+      c.beginPath(); for (let k=k0;k<=k1;k++){ const [x,y]=P(p[3*k],p[3*k+1]); k===k0?c.moveTo(x,y):c.lineTo(x,y);} c.stroke();
+    }
+    c.globalAlpha=1;
+    for (const L of r.landings){ const [x,y]=P(L.th,0); c.fillStyle=r.color; c.beginPath(); c.arc(x,y,sel?4.5:2.5,0,2*Math.PI); c.fill(); }
+    if (sel){
+      c.font='11px Segoe UI, sans-serif'; c.textAlign='center';
+      const occ=[]; const free=(x,y,w,h)=>{ for(const o of occ) if(x<o[0]+o[2]&&x+w>o[0]&&y<o[1]+o[3]&&y+h>o[1]) return false; occ.push([x,y,w,h]); return true; };
+      for (const a of r.apexes){ const [x,y]=P(a.th,a.h); c.fillStyle='#fff'; c.beginPath(); c.arc(x,y,3,0,2*Math.PI); c.fill();
+        const t=`${a.layer} ${Math.round(a.h)} km`; const w=c.measureText(t).width+8; if(!free(x-w/2,y-22,w,15)) continue; c.fillStyle='rgba(10,16,30,0.75)'; c.fillRect(x-w/2,y-22,w,15);
+        c.fillStyle='#ffd166'; c.fillText(t,x,y-11); }
+      r.landings.forEach((L,k)=>{ const [x,y]=P(L.th,0); const t=`${k+1}: ${Math.round(L.dist).toLocaleString()} km · ${signalAt(L,r.f).s}`;
+        const w=c.measureText(t).width+8; if(!free(x-w/2,y+8,w,15)) return; c.fillStyle='rgba(10,16,30,0.75)'; c.fillRect(x-w/2,y+8,w,15); c.fillStyle='#7bd88f'; c.fillText(t,x,y+19); });
+      // fate marker
+      const e=r.pts.length-3; const [x,y]=P(r.pts[e],r.pts[e+1]);
+      if (r.fate==='space'){ c.fillStyle='#ffb454'; c.fillText('→ into space',x,y-10); }
+      if (r.fate==='absorbed'){ c.fillStyle='#ff6b6b'; c.fillText('absorbed',x,y-10); }
+    }
+  }
+}
+function drawStation(c){
+  const [x,y]=P(0,0), [x2,y2]=P(0,S.view==='globe'?Math.max(25/(V.sc*S.exag),5):25/V.sy);
+  c.strokeStyle='#ff6b6b'; c.lineWidth=2.5; c.beginPath(); c.moveTo(x,y); c.lineTo(x2,y2); c.stroke();
+  c.fillStyle='#ff6b6b'; c.beginPath(); c.arc(x2,y2,4,0,2*Math.PI); c.fill();
+  c.font='bold 12px Segoe UI, sans-serif'; c.textAlign='left'; c.fillStyle='#fff';
+  c.fillText(S.call||'TX', x2+7, y2-4);
+}
+function drawTarget(c){
+  if (!S.target) return;
+  // The globe slice is the great circle along the beam heading, so the target
+  // only lies on it when the beam points at it (within half a degree).
+  const off = Math.abs(((S.az - S.target.az + 540) % 360) - 180);
+  if (off > 0.5) return;
+  const th = S.target.dist / RE * R2D;          // angle along the path
+  const [x,y]   = P(th, 0);
+  const [x2,y2] = P(th, S.view==='globe' ? Math.max(25/(V.sc*S.exag),5) : 25/V.sy);
+  c.strokeStyle = '#ff7ae0'; c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x2,y2); c.stroke();
+  c.beginPath(); c.arc(x2,y2,5,0,2*Math.PI); c.stroke();
+  c.font = 'bold 12px Segoe UI, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#ff7ae0';
+  c.fillText(S.target.name, x2+8, y2-4);
+}
+function drawPackets(c,t){
+  if (!RAYS.length) return;
+  let maxLen=0; for (const r of RAYS) maxLen=Math.max(maxLen,r.len||0);
+  if (maxLen<=0) return;
+  const period=Math.max(6, Math.min(14, maxLen/3500)), speed=maxLen/period, s0=(t/1000*speed)%(maxLen*1.08);
+  for (let i=0;i<RAYS.length;i++){
+    const r=RAYS[i]; if (!r.cum || s0>r.len) continue;
+    const p=r.pts, cum=r.cum; let lo=0, hi=cum.length-1;
+    while (hi-lo>1){ const m=(lo+hi)>>1; if (cum[m]<s0) lo=m; else hi=m; }
+    const w=cum[hi]>cum[lo]?(s0-cum[lo])/(cum[hi]-cum[lo]):0;
+    const th=p[3*lo]+(p[3*hi]-p[3*lo])*w, h=p[3*lo+1]+(p[3*hi+1]-p[3*lo+1])*w, loss=p[3*lo+2];
+    const al=clamp(1-loss/90,0.15,1);
+    // trail
+    c.strokeStyle=r.color; c.lineWidth=i===SEL?4:3; c.globalAlpha=0.5*al; c.beginPath();
+    let k=lo, first=true; const trail=Math.max(300,maxLen*0.015);
+    while (k>0 && cum[k]>s0-trail) k--;
+    for (let q=k;q<=lo;q++){ const [x,y]=P(p[3*q],p[3*q+1]); first?c.moveTo(x,y):c.lineTo(x,y); first=false; }
+    const [X,Y]=P(th,h); c.lineTo(X,Y); c.stroke();
+    c.globalAlpha=al; const gr=c.createRadialGradient(X,Y,0,X,Y,i===SEL?11:8);
+    gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,r.color); gr.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=gr; c.beginPath(); c.arc(X,Y,i===SEL?11:8,0,2*Math.PI); c.fill(); c.globalAlpha=1;
+    if (i===SEL) MAPDOT={th, loss};
+  }
+}
+let MAPDOT=null;
+function drawFrame(t){
+  if (STATIC_DIRTY) renderStatic();
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(stat,0,0);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  MAPDOT=null;
+  if (S.anim) drawPackets(ctx,t);
+  drawMap();
+}
+function loop(t){ if (S.anim || STATIC_DIRTY || MAPDIRTY) drawFrame(t); requestAnimationFrame(loop); }
+
+// interaction
+let drag=null, moved=false;
+function onRim(mx,my){ // pointer within ~28 px of the Earth's surface in globe view
+  if (S.view!=='globe') return false;
+  return Math.abs(Math.hypot(mx-V.cx,my-V.cy)-RE*V.sc) < 28;
+}
+const ptrAng=(mx,my)=>Math.atan2(mx-V.cx, V.cy-my);   // clockwise from "up"
+function localXY(e){ const r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+cv.addEventListener('mousedown',e=>{ const [mx,my]=localXY(e);
+  drag={x:e.clientX,y:e.clientY, rotate:onRim(mx,my), a:ptrAng(mx,my)}; moved=false;
+  cv.classList.add('drag'); cv.style.cursor=drag.rotate?'ew-resize':''; });
+window.addEventListener('mouseup',e=>{
+  if (drag && !moved){ pickRay(e); }
+  drag=null; cv.classList.remove('drag'); });
+cv.addEventListener('mousemove',e=>{ if (drag) return; const [mx,my]=localXY(e); cv.style.cursor=onRim(mx,my)?'ew-resize':''; });
+window.addEventListener('mousemove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>2) moved=true;
+  drag.x=e.clientX; drag.y=e.clientY;
+  if (drag.rotate){
+    const [mx,my]=localXY(e), a=ptrAng(mx,my); let d=a-drag.a; if(d>Math.PI)d-=2*Math.PI; if(d<-Math.PI)d+=2*Math.PI;
+    V.rot+=d; drag.a=a; TEX.dirty=true;
+  } else if (S.view==='globe'){ V.cx+=dx; V.cy+=dy; TEX.dirty=true; }
+  else { V.ox+=dx; V.oy+=dy; }
+  autoFit=false; STATIC_DIRTY=true; if(!S.anim) drawFrame(performance.now()); });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const f=Math.exp(-e.deltaY*0.0015);
+  if (S.view==='globe'){ V.sc*=f; V.cx=mx-(mx-V.cx)*f; V.cy=my-(my-V.cy)*f; TEX.dirty=true; }
+  else { if (!e.shiftKey){ V.sx*=f; V.ox=mx-(mx-V.ox)*f; } if (!e.ctrlKey){ V.sy*=f; V.oy=my-(my-V.oy)*f; } }
+  autoFit=false; STATIC_DIRTY=true; if(!S.anim) drawFrame(performance.now()); },{passive:false});
+cv.addEventListener('dblclick',()=>{ fitView(); if(!S.anim) drawFrame(performance.now()); });
+function pickRay(e){
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; let best=-1, bd=12;
+  RAYS.forEach((ray,i)=>{ const p=ray.pts; for(let k=0;k<p.length;k+=3){ const [x,y]=P(p[k],p[k+1]); const d=Math.hypot(x-mx,y-my); if(d<bd){bd=d;best=i;} } });
+  if (best>=0 && best!==SEL){ SEL=best; if(S.rayMode==='fan'||S.rayMode==='single') S.el=RAYS[best].el; update('sel'); }
+}
+
+/* =====================================================================
+   World map
+   ===================================================================== */
+const mc=$('map'), mctx=mc.getContext('2d'), mstat=document.createElement('canvas'), msctx=mstat.getContext('2d');
+let MW=400, MH=200, MDPR=1, MAPDIRTY=true, LAND=null, MBOX={x:0,y:0,w:400,h:200};
+function resizeMap(){ const r=mc.getBoundingClientRect(); MDPR=window.devicePixelRatio||1; MW=Math.max(50,r.width); MH=Math.max(50,r.height);
+  mc.width=mstat.width=Math.round(MW*MDPR); mc.height=mstat.height=Math.round(MH*MDPR);
+  let w=MW, h=w/2; if (h>MH){ h=MH; w=h*2; } MBOX={x:(MW-w)/2,y:(MH-h)/2,w,h}; MAPDIRTY=true; }
+const mX=lon=>MBOX.x+(lon+180)/360*MBOX.w, mY=lat=>MBOX.y+(90-lat)/180*MBOX.h;
+async function loadLand(){
+  try{ const r=await fetch('/api/land'); if(!r.ok) return; const j=await r.json(); LAND=j.type==='Topology'?topoPolys(j):geoPolys(j); MAPDIRTY=true; }catch(e){}
+}
+function geoPolys(gj){ const out=[]; const add=g=>{ if(!g) return; if(g.type==='Polygon') out.push(g.coordinates); else if(g.type==='MultiPolygon') g.coordinates.forEach(p=>out.push(p)); else if(g.type==='GeometryCollection') g.geometries.forEach(add); };
+  (gj.features||[gj]).forEach(f=>add(f.geometry||f)); return out; }
+function topoPolys(t){
+  const tf=t.transform; const arcs=t.arcs.map(a=>{ let x=0,y=0; return a.map(p=>{ if(tf){x+=p[0];y+=p[1]; return [x*tf.scale[0]+tf.translate[0], y*tf.scale[1]+tf.translate[1]];} return p; }); });
+  const arc=i=>i>=0?arcs[i]:arcs[~i].slice().reverse();
+  const ring=ids=>{ let pts=[]; ids.forEach(i=>{ const a=arc(i); pts=pts.concat(pts.length?a.slice(1):a); }); return pts; };
+  const out=[]; const obj=t.objects.land||Object.values(t.objects)[0]; const gs=obj.type==='GeometryCollection'?obj.geometries:[obj];
+  gs.forEach(g=>{ if(g.type==='Polygon') out.push(g.arcs.map(ring)); else if(g.type==='MultiPolygon') g.arcs.forEach(p=>out.push(p.map(ring))); });
+  return out;
+}
+function renderMapStatic(){
+  const c=msctx; c.setTransform(MDPR,0,0,MDPR,0,0); c.clearRect(0,0,MW,MH);
+  const {x,y,w,h}=MBOX;
+  c.fillStyle='#1c4f7a'; c.fillRect(x,y,w,h);
+  if (LAND){ c.fillStyle='#4f8a5c'; c.strokeStyle='#7fb48a'; c.lineWidth=0.6;
+    for (const poly of LAND){ c.beginPath(); for (const ring of poly){ ring.forEach((p,i)=>{ const X=mX(p[0]),Y=mY(p[1]); i?c.lineTo(X,Y):c.moveTo(X,Y); }); c.closePath(); } c.fill('evenodd'); c.stroke(); } }
+  // night / grey-line overlay
+  if (G){ const nw=240, nh=120, tc=document.createElement('canvas'); tc.width=nw; tc.height=nh; const tx=tc.getContext('2d'), img=tx.createImageData(nw,nh), d=img.data, sun=G.sun;
+    for (let j=0;j<nh;j++){ const lat=90-(j+0.5)*180/nh; for (let i=0;i<nw;i++){ const lon=-180+(i+0.5)*360/nw; const chi=zenith(lat,lon,sun), o=(j*nw+i)*4;
+      if (chi>96){ d[o]=2;d[o+1]=5;d[o+2]=20;d[o+3]=200; }
+      else if (chi>84){ const u=(chi-84)/12; d[o]=255;d[o+1]=120;d[o+2]=60;d[o+3]=40+u*70; } } }
+    tx.putImageData(img,0,0); c.imageSmoothingEnabled=true; c.drawImage(tc,x,y,w,h); }
+  // graticule
+  c.strokeStyle='rgba(255,255,255,0.08)'; c.lineWidth=1;
+  for (let lo=-150;lo<=150;lo+=30){ c.beginPath(); c.moveTo(mX(lo),y); c.lineTo(mX(lo),y+h); c.stroke(); }
+  for (let la=-60;la<=60;la+=30){ c.beginPath(); c.moveTo(x,mY(la)); c.lineTo(x+w,mY(la)); c.stroke(); }
+  if (!G) return;
+  // sun
+  const sx=mX(G.sun.lon), sy=mY(G.sun.dec); c.fillStyle='#ffd166'; c.beginPath(); c.arc(sx,sy,5,0,2*Math.PI); c.fill();
+  c.strokeStyle='#ffd166'; for(let k=0;k<8;k++){ const a=k*Math.PI/4; c.beginPath(); c.moveTo(sx+Math.cos(a)*7,sy+Math.sin(a)*7); c.lineTo(sx+Math.cos(a)*10,sy+Math.sin(a)*10); c.stroke(); }
+  // full great circle (faint)
+  const gcLine=(d0,d1,col,wid,dash)=>{ c.strokeStyle=col; c.lineWidth=wid; c.setLineDash(dash||[]); c.beginPath(); let prev=null;
+    for (let d=d0; d<=d1+1e-6; d+=Math.max(20,(d1-d0)/400)){ const p=destPoint(S.tx.lat,S.tx.lon,S.az,d); const X=mX(p.lon),Y=mY(p.lat);
+      if (prev===null || Math.abs(p.lon-prev)>180) c.moveTo(X,Y); else c.lineTo(X,Y); prev=p.lon; } c.stroke(); c.setLineDash([]); };
+  gcLine(0,CIRC,'rgba(255,255,255,0.18)',1,[4,4]);
+  // landings of all rays
+  RAYS.forEach((r,i)=>{ if(i===SEL) return; c.fillStyle=r.color; for (const L of r.landings){ const p=destPoint(S.tx.lat,S.tx.lon,S.az,L.dist); c.globalAlpha=0.7; c.beginPath(); c.arc(mX(p.lon),mY(p.lat),2,0,2*Math.PI); c.fill(); } c.globalAlpha=1; });
+  const r=RAYS[SEL];
+  if (r){ gcLine(0,Math.min(r.dist,CIRC),r.color,2.2);
+    c.font='bold 10px Segoe UI, sans-serif'; c.textAlign='center';
+    r.landings.forEach((L,k)=>{ const p=destPoint(S.tx.lat,S.tx.lon,S.az,L.dist), X=mX(p.lon), Y=mY(p.lat);
+      c.fillStyle='#fff'; c.beginPath(); c.arc(X,Y,4,0,2*Math.PI); c.fill(); c.fillStyle=r.color; c.beginPath(); c.arc(X,Y,2.6,0,2*Math.PI); c.fill();
+      c.fillStyle='#fff'; c.fillText(String(k+1),X,Y-7); }); }
+  if (S.target){ const X=mX(S.target.lon),Y=mY(S.target.lat); c.strokeStyle='#ff7ae0'; c.lineWidth=1.6; c.beginPath(); c.arc(X,Y,6,0,2*Math.PI); c.moveTo(X-9,Y); c.lineTo(X+9,Y); c.moveTo(X,Y-9); c.lineTo(X,Y+9); c.stroke(); }
+  const X=mX(S.tx.lon),Y=mY(S.tx.lat); c.fillStyle='#ff6b6b'; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.arc(X,Y,4.5,0,2*Math.PI); c.fill(); c.stroke();
+  // legend
+  c.font='10.5px Segoe UI, sans-serif'; c.textAlign='left'; c.fillStyle='rgba(10,16,30,0.7)'; c.fillRect(x+4,y+h-18,w-8,15);
+  c.fillStyle='#cfd9ea'; c.fillText(`Path az ${S.az.toFixed(0)}° · numbers = where the selected ray lands · ☀ subsolar point · orange = grey line · dark = night`, x+8, y+h-7);
+  MAPDIRTY=false;
+}
+function drawMap(){
+  if (MAPDIRTY) renderMapStatic();
+  mctx.setTransform(1,0,0,1,0,0); mctx.clearRect(0,0,mc.width,mc.height); mctx.drawImage(mstat,0,0);
+  if (MAPDOT){ mctx.setTransform(MDPR,0,0,MDPR,0,0); const p=destPoint(S.tx.lat,S.tx.lon,S.az,MAPDOT.th*D2R*RE);
+    const X=mX(p.lon),Y=mY(p.lat); const g=mctx.createRadialGradient(X,Y,0,X,Y,9); g.addColorStop(0,'#fff'); g.addColorStop(0.4,RAYS[SEL].color); g.addColorStop(1,'rgba(0,0,0,0)');
+    mctx.fillStyle=g; mctx.beginPath(); mctx.arc(X,Y,9,0,2*Math.PI); mctx.fill(); }
+}
+
+/* =====================================================================
+   Info panels
+   ===================================================================== */
+const FATE={ground:'Returned to Earth',around:'Went all the way around the world',space:'Penetrated the ionosphere → into space',absorbed:'Absorbed (signal faded out)',steps:'Trace stopped',back:'Turned back by a day/night gradient',stop:'Stopped'};
+function hopTable(r){
+  let rows=''; let prevTh=-1e9;
+  r.landings.forEach((L,k)=>{ const ap=r.apexes.filter(a=>a.th>prevTh && a.th<L.th); prevTh=L.th;
+    const refl=ap.length?ap.map(a=>`${a.layer} @ ${Math.round(a.h)} km`).join(', '):'—';
+    const p=destPoint(S.tx.lat,S.tx.lon,S.az,L.dist);
+    rows+=`<tr><td>${k+1}</td><td>${refl}</td><td>${fmtKm(L.dist)}</td><td>${llToGrid(p.lat,p.lon).slice(0,4)} <span class="muted">${p.lat.toFixed(1)}°, ${p.lon.toFixed(1)}°</span></td><td>${L.loss.toFixed(1)} dB</td><td>${sigHtml(L,r.f)}</td></tr>`; });
+  const tail=r.apexes.filter(a=>a.th>prevTh);
+  if (r.fate!=='ground' && (r.fate==='space'||tail.length)) rows+=`<tr><td>→</td><td>${tail.length?tail.map(a=>`${a.layer} @ ${Math.round(a.h)} km`).join(', '):'passes through every layer'}</td><td colspan="4" class="fate-${r.fate}">${FATE[r.fate]}</td></tr>`;
+  return `<table><thead><tr><th>Hop</th><th>Reflected by</th><th>Comes down at</th><th>Grid / position</th><th>Absorption so far</th><th>Signal received there (${(MODES[S.mode]||MODES.ssb).name}, ${S.pwr} W)</th></tr></thead><tbody>${rows||'<tr><td colspan=6 class="muted">Never returns to Earth</td></tr>'}</tbody></table>`;
+}
+function renderInfo(){
+  if (!G) return;
+  const P0=ionoAt(0), chi=P0.chi, rg=regime(chi), M=1490/(P0.hm+176), muf3000=P0.foF2*M;
+  const d=new Date(S.time);
+  const rgTxt={day:'☀ Daylight',grey:'🌗 Grey line (twilight)',night:'🌙 Night'}[rg];
+  $('txCond').innerHTML=`<b>${S.call||'Station'}</b>: ${rgTxt} — solar zenith ${chi.toFixed(1)}°<br>foE ${P0.foE.toFixed(2)} · ${P0.foF1>0?`foF1 ${P0.foF1.toFixed(2)} · `:''}foF2 <b>${P0.foF2.toFixed(2)}</b> MHz · hmF2 ${Math.round(P0.hm)} km<br>MUF(3000)F2 ≈ <b>${muf3000.toFixed(1)}</b> MHz · D-layer ${P0.foD>0.15?'present (absorbing)':'absent'}`;
+  const r=RAYS[SEL];
+  $('topbar').innerHTML=
+    `<span class="chip">UTC <b>${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,16)}</b></span>`+
+    `<span class="chip">${rgTxt}</span>`+
+    `<span class="chip">foF2 <b>${P0.foF2.toFixed(1)}</b> MHz</span>`+
+    `<span class="chip">MUF(3000) <b>${muf3000.toFixed(1)}</b> MHz</span>`+
+    `<span class="chip">SFI <b>${S.sfi}</b> · SSN ${Math.round(ssnFromSfi(S.sfi))}</span>`+
+    `<span class="chip">Kp <b>${S.kp}</b></span>`+
+    `<span class="chip">${S.f} MHz · az ${S.az.toFixed(0)}°</span>`;
+  let h='';
+  if (MSG) h+=`<div class="msg">${MSG}</div>`;
+  h+=`<h3>Ionosphere</h3><div class="muted small" style="margin-bottom:4px">${CAL.label}</div>`;
+  const cp=ionoAt(1000/RE*R2D);
+  h+=`<div class="kv"><span>At station</span><span>foF2 ${P0.foF2.toFixed(2)} MHz, hmF2 ${Math.round(P0.hm)} km</span><span>1000 km out</span><span>foF2 ${cp.foF2.toFixed(2)} MHz, ${{day:'day',grey:'grey line',night:'night'}[regime(cp.chi)]}</span></div>`;
+  if (r){
+    h+=`<h3>Selected ray — ${r.f} MHz${r.label?` (${r.label})`:''} at ${r.el}° take-off</h3>`;
+    h+=`<div class="kv"><span>Outcome</span><span class="fate-${r.fate}">${FATE[r.fate]}</span><span>Hops</span><span>${r.landings.length}</span>
+        <span>Ground covered</span><span>${fmtKm(r.dist)}</span><span>Highest point</span><span>${Math.round(r.maxH)} km</span>
+        <span>Secant-law MUF</span><span>${(P0.foF2/Math.sqrt(Math.max(0.02,1-(RE*Math.cos(r.el*D2R)/(RE+P0.hm))**2))).toFixed(1)} MHz</span><span>Total loss</span><span>${r.loss.toFixed(1)} dB <span class="muted">(absorption + ${GROUND_LOSS} dB/ground hop)</span></span></div>`;
+    if (r.landings.length){ const g=r.landings.map(L=>signalAt(L,r.f)); const b=g.reduce((a,c)=>c.prx>a.prx?c:a);
+      h+=`<div class="kv"><span>Strongest landing</span><span>${sigHtml(r.landings[g.indexOf(b)],r.f)}</span><span>Noise floor</span><span>${noiseDbm(r.f).toFixed(0)} dBm (${sUnits(noiseDbm(r.f))}) in ${(MODES[S.mode]||MODES.ssb).bw} Hz</span></div>`; }
+    h+=`<div class="tools"><button id="mufBtn">Trace MUF &amp; LUF at ${r.el}°</button></div><div id="mufOut" class="small"></div>`;
+    h+=hopTable(r);
+  }
+  if (RAYS.length>1){
+    h+=`<h3 style="margin-top:10px">All rays</h3><table><thead><tr><th></th><th>Take-off</th><th>Freq</th><th>1st reflection</th><th>1st landing</th><th>1st landing signal</th><th>Hops</th><th>Outcome</th><th>Loss</th></tr></thead><tbody>`;
+    RAYS.forEach((x,i)=>{ const a=x.apexes[0], L=x.landings[0];
+      h+=`<tr data-i="${i}" class="${i===SEL?'sel':''}"><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${x.color}"></span></td><td>${x.el}°</td><td>${x.f}${x.label?` <span class="muted">${x.label}</span>`:''}</td>
+        <td>${a?`${a.layer} @ ${Math.round(a.h)} km`:'—'}</td><td>${L?Math.round(L.dist).toLocaleString()+' km':'—'}</td><td>${L?(g=>`<span style="color:${QCOL[g.q]}">${g.s}</span> <span class="muted">SNR ${g.snr.toFixed(0)}</span>`)(signalAt(L,x.f)):'—'}</td><td>${x.landings.length}</td><td class="fate-${x.fate}">${FATE[x.fate]}</td><td>${x.loss.toFixed(0)} dB</td></tr>`; });
+    h+='</tbody></table>';
+  }
+  $('results').innerHTML=h;
+  $('results').querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.addEventListener('click',()=>{ SEL=+tr.dataset.i; if(S.rayMode!=='sweep') S.el=RAYS[SEL].el; update('sel'); }));
+  const mb=$('mufBtn'); if (mb) mb.addEventListener('click',()=>{ const r=RAYS[SEL]; $('mufOut').textContent='Tracing…';
+    setTimeout(()=>{ const muf=mufAtAngle(r.el), luf=lufAtAngle(r.el,muf);
+      $('mufOut').innerHTML=`At ${r.el}° take-off on this path: highest frequency that still comes back (MUF) ≈ <b>${muf>=60?'> 60':muf.toFixed(2)} MHz</b>; `+
+        (luf?`lowest frequency with ≤ 20 dB first-hop absorption (LUF) ≈ <b>${luf.toFixed(2)} MHz</b>. Usable window: ${luf.toFixed(1)}–${muf.toFixed(1)} MHz.`:`even near the MUF the first hop loses more than 20 dB to absorption — the path is absorption-limited.`);
+    },20); });
+  // legend
+  const fc=contourF();
+  $('legend').innerHTML=`<div><b>Electron density</b> as plasma frequency f<sub>p</sub></div>
+    <div class="bar" style="background:linear-gradient(90deg,rgba(60,25,130,.4),rgb(50,70,180),rgb(30,150,170),rgb(110,200,100),rgb(240,215,80),rgb(255,240,200))"></div>
+    <div style="display:flex;justify-content:space-between" class="muted"><span>0</span><span>4</span><span>8</span><span>12</span><span>16 MHz</span></div>
+    ${fc?`<div style="margin-top:3px"><span class="sw" style="background:#fff"></span>f<sub>p</sub> = ${fc} MHz (vertical-incidence reflection level)</div>`:''}
+    <div style="margin-top:4px"><span class="sw" style="background:#f6c85f"></span>day <span class="sw" style="background:#ff7f50;margin-left:6px"></span>grey line <span class="sw" style="background:#2e5aa8;margin-left:6px"></span>night (ground)</div>
+    <div class="muted" style="margin-top:3px">Ray fades as absorption builds up. Heights ×${S.exag}.</div>`;
+}
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+function heartbeat(){ fetch('/api/ping',{cache:'no-store'}).catch(()=>{}); }
+window.addEventListener('pagehide',()=>{ try{ navigator.sendBeacon('/api/bye'); }catch(e){} });
+wire();
+new ResizeObserver(()=>{ resize(); }).observe($('viewWrap'));
+new ResizeObserver(()=>{ resizeMap(); }).observe($('mapWrap'));
+resize(); resizeMap();
+update('all');
+requestAnimationFrame(loop);
+heartbeat(); setInterval(heartbeat,20000);
+loadLand();
+</script>
+</body>
+</html>
