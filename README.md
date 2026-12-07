@@ -11,6 +11,7 @@ By David M Peterson, AD8MP.
 - foF2 from a sun-position + solar-flux model, from your own foF2 / MUF(3000)F2 values, or from live ionosondes (prop.kc2g.com / GIRO) with solar flux and Kp from NOAA SWPC.
 - Fan of take-off angles, single ray, or every band from 160 m to 6 m; dipole-height lobe angle; best take-off angle to a target grid.
 - Signal strength at each landing (dBm, S-units, SNR) from power, antenna gains, path spreading, absorption, ground losses and ITU-R P.372 noise.
+- Metric (km) or imperial (miles) for every distance and height.
 - Named setups saved to a `settings` folder beside the program; it always opens with the last one saved.
 - Globe cross-section (rotatable by dragging the rim) and unrolled distance × height views, world map with terminator and landing points, sporadic-E cloud, MUF/LUF tracing.
 

@@ -57,6 +57,9 @@ CONTROLS
   "Trace MUF & LUF" finds the highest frequency that comes back at the selected angle and
   the lowest one with 20 dB or less first-hop absorption.
 
+  Units        Display > Units switches every distance and height between metric (km)
+               and imperial (miles); the choice is saved with your setups.
+
   Mouse: scroll = zoom, drag = pan, double-click = re-fit (also un-rotates),
          click a ray to select it.
          Globe view: put the pointer on the rim of the globe (the cursor changes to <->)
