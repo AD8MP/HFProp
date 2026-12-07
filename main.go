@@ -72,6 +72,9 @@ func main() {
 	})
 	mux.HandleFunc("/api/live", handleLive)
 	mux.HandleFunc("/api/land", handleLand)
+	settingsDir = setupSettingsDir()
+	mux.HandleFunc("/api/settings", handleSettings)
+	mux.HandleFunc("/api/settings/", handleSettings)
 
 	go func() {
 		if err := http.Serve(ln, mux); err != nil {

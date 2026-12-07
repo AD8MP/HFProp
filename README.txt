@@ -22,6 +22,13 @@ WHAT IT SHOWS
                   hop comes down (km/miles, grid square), absorption, plus a table of all rays.
 
 CONTROLS
+  Saved setups Type a name and press Save to store every setting (station, beam, target,
+               frequency, angles, time, solar flux, Kp, foF2 source and values, sporadic E,
+               signal-strength inputs and display options) as a file in the "settings"
+               folder beside the program (for example settings\15m to Europe.json).
+               Pick a name under Recall and press Load (or double-click) to bring it back;
+               the trash button deletes it. The program always opens with the setup you
+               saved last. Setups that use live ionosonde data refresh it on loading.
   Station      Grid square (or lat,lon), beam azimuth, and "Aim at" a grid to set the bearing.
   Signal       Band / frequency, take-off angle, ray mode:
                  Fan    - a spread of take-off angles at one frequency

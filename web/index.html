@@ -74,6 +74,13 @@ tbody tr:hover td{background:#1a2b47}
   <div class="sub">HF ionospheric ray tracer — watch your signal leave the antenna, refract, skip and circle the globe.</div>
 
   <section>
+    <h2>Saved setups</h2>
+    <div class="row"><label>Save as</label><input id="setName" class="grow" placeholder="name, e.g. 15m to Europe"><button id="saveBtn">💾 Save</button></div>
+    <div class="row"><label>Recall</label><select id="setList"></select><button id="loadBtn">Load</button><button id="delBtn" title="Delete the selected saved setup">🗑</button></div>
+    <div id="setTxt" class="muted small"></div>
+  </section>
+
+  <section>
     <h2>Station</h2>
     <div class="row"><label>Call</label><input id="call" class="grow" value="AD8MP"></div>
     <div class="row"><label>Grid / QTH</label><input id="grid" class="grow" value="EN82nm" title="Maidenhead grid (4, 6 or 8 characters) or lat,lon"></div>
@@ -1122,15 +1129,96 @@ function renderInfo(){
 }
 
 /* =====================================================================
+   Saved setups (files in the "settings" folder beside the program)
+   ===================================================================== */
+const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
+  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise'];
+let SETUPS={names:[],last:'',dir:''};
+const setTxt=t=>{ $('setTxt').textContent=t; };
+function snapshot(){
+  const o={app:'HF Propagation - AD8MP', version:1, savedUtc:new Date().toISOString(), timeUtc:new Date(S.time).toISOString()};
+  for (const k of SAVE_KEYS) o[k]=S[k];
+  return o;
+}
+function applySetup(d){
+  if (!d || typeof d!=='object') return;
+  for (const k of SAVE_KEYS){
+    if (!(k in d)) continue; const v=d[k];
+    if (k==='target'){ S.target=(v && typeof v==='object' && isFinite(v.lat) && isFinite(v.lon))?v:null; continue; }
+    if (k==='mMUF'){ S.mMUF=(v==null)?'':v; continue; }
+    if (typeof S[k]===typeof v && (typeof v!=='number' || isFinite(v))) S[k]=v;
+  }
+  const ll=gridToLL(S.grid); if (ll) S.tx=ll; else { S.grid='EN82nm'; S.tx=gridToLL('EN82nm'); }
+  $('target').value=S.target?(S.target.name||''):''; $('targetTxt').textContent='';
+  if (playing) togglePlay();
+  MSG=''; refit();
+  if (S.src==='live') fetchLive();          // live data is always refreshed (sets time to now)
+  update('all');
+}
+function fillSetList(sel){
+  const el=$('setList'); el.innerHTML='';
+  if (!SETUPS.names.length) el.appendChild(new Option('(no saved setups yet)',''));
+  SETUPS.names.forEach(n=>el.appendChild(new Option(n+(n===SETUPS.last?'   — last saved':''),n)));
+  if (sel) el.value=sel;
+}
+async function refreshSetups(sel){
+  try{ const j=await (await fetch('/api/settings',{cache:'no-store'})).json(); SETUPS=j; fillSetList(sel||j.last); }catch(e){}
+}
+async function saveSetup(){
+  const name=$('setName').value.trim();
+  if (!name){ setTxt('Type a name for this setup first.'); $('setName').focus(); return; }
+  if (SETUPS.names.some(n=>n.toLowerCase()===name.toLowerCase()) && !confirm(`Replace the saved setup “${name}”?`)) return;
+  try{
+    const r=await fetch('/api/settings/save?name='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(snapshot())});
+    if (!r.ok){ setTxt('Could not save: '+(await r.text())); return; }
+    const j=await r.json(); SETUPS.names=j.names; SETUPS.last=j.last; fillSetList(j.name); $('setName').value=j.name;
+    setTxt(`Saved “${j.name}” to ${j.path}. The program will open with it next time.`);
+  }catch(e){ setTxt('Could not save: '+e.message); }
+}
+async function loadSetup(name){
+  if (!name){ setTxt('Pick a saved setup first.'); return; }
+  try{
+    const r=await fetch('/api/settings/load?name='+encodeURIComponent(name),{cache:'no-store'});
+    if (!r.ok){ setTxt(`Could not load “${name}”.`); return; }
+    const j=await r.json(); applySetup(j.data); $('setName').value=j.name; setTxt(`Loaded “${j.name}”.`);
+  }catch(e){ setTxt('Could not load: '+e.message); }
+}
+async function deleteSetup(){
+  const n=$('setList').value; if (!n) return;
+  if (!confirm(`Delete the saved setup “${n}”? This cannot be undone.`)) return;
+  try{
+    const r=await fetch('/api/settings/delete?name='+encodeURIComponent(n),{method:'POST'});
+    if (r.ok){ const j=await r.json(); SETUPS.names=j.names; SETUPS.last=j.last; fillSetList(j.last); setTxt(`Deleted “${n}”.`); }
+  }catch(e){ setTxt('Could not delete: '+e.message); }
+}
+async function startWithLast(){
+  try{
+    const r=await fetch('/api/settings/last',{cache:'no-store'});
+    if (r.ok){ const j=await r.json();
+      if (j.data){ applySetup(j.data); $('setName').value=j.name; setTxt(`Started with your last saved setup, “${j.name}”.`); }
+      else setTxt('No saved setups yet — starting with the defaults. Name your settings and press Save.'); }
+  }catch(e){}
+  refreshSetups();
+}
+function wireSetups(){
+  $('saveBtn').addEventListener('click',saveSetup);
+  $('setName').addEventListener('keydown',e=>{ if(e.key==='Enter') saveSetup(); });
+  $('loadBtn').addEventListener('click',()=>loadSetup($('setList').value));
+  $('setList').addEventListener('dblclick',()=>loadSetup($('setList').value));
+  $('delBtn').addEventListener('click',deleteSetup);
+}
+
+/* =====================================================================
    Start
    ===================================================================== */
 function heartbeat(){ fetch('/api/ping',{cache:'no-store'}).catch(()=>{}); }
 window.addEventListener('pagehide',()=>{ try{ navigator.sendBeacon('/api/bye'); }catch(e){} });
-wire();
+wire(); wireSetups();
 new ResizeObserver(()=>{ resize(); }).observe($('viewWrap'));
 new ResizeObserver(()=>{ resizeMap(); }).observe($('mapWrap'));
 resize(); resizeMap();
 update('all');
+startWithLast();
 requestAnimationFrame(loop);
 heartbeat(); setInterval(heartbeat,20000);
 loadLand();
