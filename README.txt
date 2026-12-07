@@ -60,6 +60,9 @@ CONTROLS
   Units        Display > Units switches every distance and height between metric (km)
                and imperial (miles); the choice is saved with your setups.
 
+  Help         Press "? Help" (or F1) for: how every calculation is done, with sources;
+               every field and term explained; how to use the program; and About.
+
   Mouse: scroll = zoom, drag = pan, double-click = re-fit (also un-rotates),
          click a ray to select it.
          Globe view: put the pointer on the rim of the globe (the cursor changes to <->)

@@ -11,6 +11,7 @@ By David M Peterson, AD8MP.
 - foF2 from a sun-position + solar-flux model, from your own foF2 / MUF(3000)F2 values, or from live ionosondes (prop.kc2g.com / GIRO) with solar flux and Kp from NOAA SWPC.
 - Fan of take-off angles, single ray, or every band from 160 m to 6 m; dipole-height lobe angle; best take-off angle to a target grid.
 - Signal strength at each landing (dBm, S-units, SNR) from power, antenna gains, path spreading, absorption, ground losses and ITU-R P.372 noise.
+- Built-in Help (F1): every calculation with its sources, all fields and terms, how to use it, and About.
 - Metric (km) or imperial (miles) for every distance and height.
 - Named setups saved to a `settings` folder beside the program; it always opens with the last one saved.
 - Globe cross-section (rotatable by dragging the rim) and unrolled distance × height views, world map with terminator and landing points, sporadic-E cloud, MUF/LUF tracing.
@@ -26,3 +27,6 @@ go build -ldflags "-H windowsgui -s -w" -o HFPropagation-AD8MP.exe .
 ```
 
 Run `HFPropagation-AD8MP.exe`; it opens in an Edge/Chrome app window (or your default browser). See `README.txt` for full usage notes.
+
+## About
+This program is theoretical, just as antenna modeling software is theoretical. Your millage on any transmission may vary. The program was born out of a desire to better understand what was happening when the electrons left my antenna. All I can say is try entering data as best you can, and see if there is any truth in what you see. Being that I really didn't write the program, but only prompted Clause IA with what I was looking for with a few very minor tweaks, I do not make any claims of accuracy, or take claim to any copy right. This is purely open source, and free to the world (you get what you pay for). My personal experimenting so far shows that that this is a reasonable approximation of what is happening in the ionosphere when the electrons leave the radiator. I hope you enjoy learning as much as I do, God Bless and 73, AD8MP.
