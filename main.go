@@ -25,6 +25,9 @@ import (
 //go:embed web/index.html
 var indexHTML []byte
 
+//go:embed web/HFProp.ico
+var iconICO []byte
+
 const version = "1.0"
 
 var (
@@ -59,6 +62,10 @@ func main() {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(indexHTML)
+	})
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/x-icon")
+		w.Write(iconICO)
 	})
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		lastPing.Store(time.Now().Unix())
