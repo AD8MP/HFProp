@@ -324,7 +324,7 @@ ol.steps li{margin:7px 0}
 <li><b>LUF</b>: the lowest frequency whose first hop loses no more than 20 dB to absorption.</li>
 <li><b>Secant-law MUF</b>: foF2 / cos i, with sin i = R·cos β / (R + hmF2) for take-off angle β [1][7].</li>
 <li><b>MUF(3000)F2</b> = foF2 × M(3000)F2 — the standard ionosonde quantity [6].</li>
-<li><b>Best take-off angle</b>: angles 1°–75° are traced in 1° steps and then refined in 0.1° steps. Each landing is scored by miss distance + 15 km per dB of loss, and the lowest score wins (it must land within 600 km of the target).</li>
+<li><b>Best take-off angle</b>: angles 1°–89° are traced in 1° steps and then refined in 0.1° steps. Angles above about 75° are NVIS (near-vertical incidence) paths: they come down within a few hundred km and only work below roughly foF2. Each landing is scored by miss distance + 15 km per dB of loss, and the lowest score wins (it must land within 600 km of the target).</li>
 <li><b>Dipole lobe angle</b>: sin ε = λ / (4h) for a horizontal half-wave dipole at height h over flat, perfect ground (image theory) [10].</li>
 </ul>
 
@@ -1032,12 +1032,12 @@ function bestAngle(){
     const test=el=>{ const r=traceRay(el,S.f,{record:false,stopDist:D+2500});
       for (let k=0;k<r.landings.length;k++){ const L=r.landings[k], err=Math.abs(L.dist-D), score=err+L.loss*15;
         if (!best || score<best.score) best={el,err,loss:L.loss,hops:k+1,dist:L.dist,score,L}; } };
-    for (let el=1; el<=75; el+=1) test(el);
-    if (best){ const c=best.el; for (let el=Math.max(0.2,c-1); el<=c+1; el+=0.1) test(+el.toFixed(2)); }
+    for (let el=1; el<=89; el+=1) test(el);
+    if (best){ const c=best.el; for (let el=Math.max(0.2,c-1); el<=Math.min(89,c+1)+1e-9; el+=0.1) test(+el.toFixed(2)); }
     if (best && best.err<600){
       S.el=Math.round(best.el*10)/10;
       MSG=`Best take-off angle for ${S.target.name} at ${S.f} MHz: <b>${S.el}°</b> — ${best.hops} hop${best.hops>1?'s':''}, lands ${Lf(best.dist)} from you (target ${Lf(D)}), ≈${best.loss.toFixed(0)} dB absorption + ground losses. Expected signal there: ${sigHtml(best.L,S.f)}.`;
-    } else MSG=`No take-off angle between 1° and 75° brings ${S.f} MHz down within ${Lf(600)} of ${S.target.name} under these conditions. Try another band or time.`;
+    } else MSG=`No take-off angle between 1° and 89° brings ${S.f} MHz down within ${Lf(600)} of ${S.target.name} under these conditions. Try another band or time.`;
     showBusy(false); refit(); update('all');
   },30);
 }
