@@ -30,10 +30,12 @@ input[type=checkbox]{accent-color:var(--acc)}
 .num.s{width:46px}
 select{flex:1;min-width:0}
 input.grow{flex:1;min-width:0}
-button{cursor:pointer;background:#1d2d4b}
-button:hover{background:#26406a;border-color:#3b5d92}
+button{cursor:pointer;color:#eaf3ff;background:linear-gradient(#2a4572,#1e3459);border-color:#41659c;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.55)}
+button:hover{background:linear-gradient(#33558a,#264070);border-color:var(--acc)}
+button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+button:focus-visible{outline:1px solid var(--acc);outline-offset:1px}
 button.wide{width:100%}
-button.on{background:#2b5a87;border-color:var(--acc)}
+button.on{background:linear-gradient(#3878b0,#2b5f92);border-color:var(--acc);box-shadow:inset 0 0 0 1px rgba(79,195,247,.35),0 1px 2px rgba(0,0,0,.55)}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0}
 .muted{color:var(--muted)}
 .small{font-size:11.5px}
@@ -55,6 +57,8 @@ button.on{background:#2b5a87;border-color:var(--acc)}
 #mapWrap{position:relative;background:#081426;min-height:0;overflow:hidden;border-right:1px solid var(--line)}
 #map{position:absolute;inset:0;width:100%;height:100%}
 #results{overflow:auto;padding:8px 12px;background:var(--panel);min-height:0}
+#main.infoBig #results{border-bottom:1px solid var(--line)}
+#bottom #viewWrap{border-left:1px solid var(--line)}
 #results h3{margin:4px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--acc2)}
 table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -76,7 +80,6 @@ tbody tr:hover td{background:#1a2b47}
 .helphead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .helphead>b{font-size:15px;margin-right:8px}
 .helptabs{display:flex;gap:6px;flex:1;flex-wrap:wrap}
-.helptabs button.on{background:#2b5a87;border-color:var(--acc)}
 #helpClose{font-size:15px;padding:3px 10px}
 .helpbody{overflow:auto;padding:6px 22px 22px;line-height:1.5;font-size:13.5px}
 .hsec{display:none}.hsec.on{display:block}
@@ -92,7 +95,7 @@ ol.steps li{margin:7px 0}
 .tip{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .about{display:flex;gap:20px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:15px;line-height:1.6}
 .about img{flex:none;border-radius:16px}
-.helpbtn{margin-left:auto;font-weight:600;background:#21406e;border-color:#3b6aa8}
+.helpbtn{margin-left:auto;font-weight:600}
 </style>
 </head>
 <body>
@@ -204,7 +207,7 @@ ol.steps li{margin:7px 0}
   <div id="viewWrap">
     <canvas id="view"></canvas>
     <div id="legend"></div>
-    <div id="hint">Scroll = zoom · drag = pan · drag the globe's rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it</div>
+    <div id="hint">Scroll = zoom · drag = pan · drag the globe's rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it · double-click the explanation panel to swap it with this view</div>
     <div id="busy">Tracing rays…</div>
   </div>
   <div id="bottom">
@@ -396,6 +399,7 @@ ol.steps li{margin:7px 0}
 <dt>View</dt><dd><i>Globe cross-section</i>: the Earth sliced along your path (drag the rim to rotate). <i>Unrolled</i>: distance along the path versus height.</dd>
 <dt>Height ×</dt><dd>Vertical exaggeration of the ionosphere in the globe view, so the thin layers are visible. The physics always uses true heights.</dd>
 <dt>World map (double-click)</dt><dd>Double-click the world map to swap it with the globe/unrolled view, so the map fills the main area. Double-click it again, or the small view, to swap back.</dd>
+<dt>Explanation panel (double-click)</dt><dd>Double-click the explanation panel (beside the world map) to swap it with the main view, so the ray details and tables get the big area. Double-click it again, or the small view, to swap back.</dd>
 <dt>Animate / Plasma-frequency shading / Re-fit view</dt><dd>Moving wave packets on the rays; colouring of electron density; reset zoom, pan and rotation.</dd>
 </dl>
 <h3>Terminology</h3>
@@ -450,7 +454,7 @@ ol.steps li{margin:7px 0}
 <li><b>Find the right angle or band.</b> Press <b>Find best take-off angle</b> to reach your target, <b>Use lobe</b> to try your dipole's real angle, <b>Trace MUF &amp; LUF</b> to see the usable frequency window, or switch Rays to <i>Every band</i> to compare all bands at once.</li>
 <li><b>Estimate signal strength.</b> Enter your power, antenna gains, mode and the noise at the far end. Each landing shows S-units and SNR.</li>
 <li><b>Explore.</b> Press <b>▶ 24 h</b> to watch the day go by. Try the grey line on 40 m and 80 m, add a sporadic-E cloud for 6 m, or raise Kp to see a storm.</li>
-<li><b>Look closer.</b> Scroll to zoom, drag to pan, drag the globe's rim left or right to rotate it, and double-click to re-fit. Double-click the world map to enlarge it (double-click again to swap back). <i>Height ×</i> changes the vertical stretch; <i>Unrolled</i> view makes hops easy to count.</li>
+<li><b>Look closer.</b> Scroll to zoom, drag to pan, drag the globe's rim left or right to rotate it, and double-click to re-fit. Double-click the world map to enlarge it (double-click again to swap back); double-click the explanation panel beside it to swap that with the main view. <i>Height ×</i> changes the vertical stretch; <i>Unrolled</i> view makes hops easy to count.</li>
 <li><b>Save it.</b> Type a name under <i>Saved setups</i> and press <b>Save</b>. The program reopens with your last saved setup.</li>
 </ol>
 <p class="tip"><b>Tips:</b> White ray dots are the wave packets travelling. Rays fade as they lose signal. The white line in the shading is where the electron density equals your frequency (vertical reflection level). A ray that keeps bouncing high without touching the ground is ducting — real, but usually shorter-lived on the air than shown here.</p>
@@ -672,7 +676,7 @@ const S = {
   time: Math.round(Date.now()/300000)*300000,
   sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
   view:'globe', exag:4, anim:true, shade:true, target:null,
-  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false
+  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false, infoBig:false
 };
 let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
 
@@ -1339,21 +1343,39 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=cv.getBoundingClien
   if (S.view==='globe'){ V.sc*=f; V.cx=mx-(mx-V.cx)*f; V.cy=my-(my-V.cy)*f; TEX.dirty=true; }
   else { if (!e.shiftKey){ V.sx*=f; V.ox=mx-(mx-V.ox)*f; } if (!e.ctrlKey){ V.sy*=f; V.oy=my-(my-V.oy)*f; } }
   autoFit=false; STATIC_DIRTY=true; if(!S.anim) drawFrame(performance.now()); },{passive:false});
-cv.addEventListener('dblclick',()=>{ if (S.mapBig){ setSwap(false); return; } fitView(); if(!S.anim) drawFrame(performance.now()); });
-const HINT_MAIN='Scroll = zoom · drag = pan · drag the globe\'s rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it';
+cv.addEventListener('dblclick',()=>{ if (S.infoBig && $('bottom').contains(cv) && $('viewWrap').contains(cv)){ setInfoSwap(false); return; } if (S.mapBig){ setSwap(false); return; } fitView(); if(!S.anim) drawFrame(performance.now()); });
+const HINT_MAIN='Scroll = zoom · drag = pan · drag the globe\'s rim left/right = rotate · double-click = re-fit · click a ray to select it · double-click the world map to enlarge it · double-click the explanation panel to swap it with this view';
 const HINT_MAP='World map enlarged — double-click the map (or the small view) to swap back';
 function setSwap(on){
   S.mapBig=!!on;
   const vw=$('viewWrap'), mw=$('mapWrap');
   if (S.mapBig){ vw.insertBefore(mc, vw.firstChild); mw.appendChild(cv); }
   else { vw.insertBefore(cv, vw.firstChild); mw.appendChild(mc); }
-  $('legend').style.display=S.mapBig?'none':'';
-  $('hint').textContent=S.mapBig?HINT_MAP:HINT_MAIN;
+  $('legend').style.display=(S.mapBig||S.infoBig)?'none':'';
+  $('hint').textContent=S.infoBig?HINT_INFO:(S.mapBig?HINT_MAP:HINT_MAIN);
   mc.title=S.mapBig?'Double-click to put the map back':'Double-click to enlarge the world map';
   cv.title=S.mapBig?'Double-click to make this the main view again':'';
   resize(); resizeMap(); fitView(); STATIC_DIRTY=true; MAPDIRTY=true;
   if (!S.anim) drawFrame(performance.now());
 }
+const HINT_INFO='Explanation enlarged — double-click it (or this small view) to swap back';
+function setInfoSwap(on){
+  S.infoBig=!!on;
+  const mn=$('main'), bt=$('bottom'), vw=$('viewWrap'), rs=$('results');
+  if (S.infoBig){ mn.insertBefore(rs, vw); bt.appendChild(vw); }
+  else { mn.insertBefore(vw, bt); bt.appendChild(rs); }
+  mn.classList.toggle('infoBig', S.infoBig);
+  $('legend').style.display=(S.mapBig||S.infoBig)?'none':'';
+  $('hint').textContent=S.infoBig?HINT_INFO:(S.mapBig?HINT_MAP:HINT_MAIN);
+  rs.title=S.infoBig?'Double-click to put the explanation back':'Double-click to swap the explanation with the main view';
+  resize(); resizeMap(); fitView(); STATIC_DIRTY=true; MAPDIRTY=true;
+  if (!S.anim) drawFrame(performance.now());
+}
+$('results').addEventListener('dblclick',e=>{
+  if (e.target.closest('button,input,select,a')) return;
+  const sel=window.getSelection&&window.getSelection(); if (sel) sel.removeAllRanges();
+  setInfoSwap(!S.infoBig); });
+$('results').title='Double-click to swap the explanation with the main view';
 function pickRay(e){
   const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; let best=-1, bd=12;
   RAYS.forEach((ray,i)=>{ const p=ray.pts; for(let k=0;k<p.length;k+=3){ const [x,y]=P(p[k],p[k+1]); const d=Math.hypot(x-mx,y-my); if(d<bd){bd=d;best=i;} } });
@@ -1365,7 +1387,7 @@ function pickRay(e){
    ===================================================================== */
 const mc=$('map'), mctx=mc.getContext('2d'), mstat=document.createElement('canvas'), msctx=mstat.getContext('2d');
 let MW=400, MH=200, MDPR=1, MAPDIRTY=true, LAND=null, MBOX={x:0,y:0,w:400,h:200};
-mc.addEventListener('dblclick',()=>setSwap(!S.mapBig));
+mc.addEventListener('dblclick',()=>{ if (S.infoBig && $('bottom').contains(mc) && $('viewWrap').contains(mc)){ setInfoSwap(false); return; } setSwap(!S.mapBig); });
 mc.title='Double-click to enlarge the world map';
 function resizeMap(){ const r=mc.getBoundingClientRect(); MDPR=window.devicePixelRatio||1; MW=Math.max(50,r.width); MH=Math.max(50,r.height);
   mc.width=mstat.width=Math.round(MW*MDPR); mc.height=mstat.height=Math.round(MH*MDPR);
@@ -1511,7 +1533,7 @@ function renderInfo(){
    Saved setups (files in the "settings" folder beside the program)
    ===================================================================== */
 const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
-  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig'];
+  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig','infoBig'];
 let SETUPS={names:[],last:'',dir:''};
 const setTxt=t=>{ $('setTxt').textContent=t; };
 function snapshot(){
@@ -1531,7 +1553,7 @@ function applySetup(d){
   $('target').value=S.target?(S.target.name||''):''; $('targetTxt').textContent='';
   if (playing) togglePlay();
   MSG=''; refit();
-  setSwap(S.mapBig);
+  setSwap(S.mapBig); setInfoSwap(S.infoBig);
   if (S.src==='live') fetchLive();          // live data is always refreshed (sets time to now)
   update('all');
 }
