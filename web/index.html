@@ -18,7 +18,12 @@ body{display:grid;grid-template-columns:350px 1fr;height:100vh}
 #side h1 span{color:var(--acc)}
 .sub{color:var(--muted);margin:2px 0 8px}
 section{border-top:1px solid var(--line);padding:9px 0 6px}
-section h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--acc2);margin:0 0 7px;font-weight:600}
+section h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--acc2);margin:0 0 7px;font-weight:600;cursor:pointer;user-select:none}
+section h2::before{content:'▾';display:inline-block;width:12px;margin-left:-1px}
+section h2:hover{color:#ffe29a}
+section.collapsed h2{margin-bottom:0}
+section.collapsed h2::before{content:'▸'}
+section.collapsed>:not(h2){display:none!important}
 .row{display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:nowrap}
 .row>label:first-child{width:72px;flex:none;color:var(--muted)}
 .row label.cb{width:auto;color:var(--txt)}
@@ -375,7 +380,8 @@ ol.steps li{margin:7px 0}
 <h2>2 · Fields and terminology</h2>
 <h3>Fields in the sidebar</h3>
 <dl class="dl">
-<dt>Save as / Recall</dt><dd>Name and store <i>all</i> current settings — station, signal, time, ionosphere, sporadic E, both optional F2 effects, chosen ionosonde, signal-strength inputs, units, view, display options and whether the world map is enlarged — as a file in the <code>settings</code> folder beside the program; pick one and press Load (or double-click) to bring it back; 🗑 deletes it. The program opens with the setup saved last.</dd>
+<dt>Section titles</dt><dd>Click a yellow section title (Station, Signal, Ionosphere …) to collapse or expand that section. The ▾ / ▸ arrow shows which. Which sections are collapsed is kept in your saved setups.</dd>
+<dt>Save as / Recall</dt><dd>Name and store <i>all</i> current settings — station, signal, time, ionosphere, sporadic E, both optional F2 effects, chosen ionosonde, signal-strength inputs, units, view, display options, collapsed sidebar sections and whether the world map is enlarged — as a file in the <code>settings</code> folder beside the program; pick one and press Load (or double-click) to bring it back; 🗑 deletes it. The program opens with the setup saved last.</dd>
 <dt>Call</dt><dd>Your call sign, shown on the station marker.</dd>
 <dt>Grid / QTH</dt><dd>Your Maidenhead locator (e.g. EN82nm) or latitude,longitude.</dd>
 <dt>Beam az°</dt><dd>Compass direction of the path, 0–359° from true north. The globe view is a slice through the Earth along this direction.</dd>
@@ -688,7 +694,7 @@ const S = {
   time: Math.round(Date.now()/300000)*300000,
   sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
   view:'globe', exag:4, anim:true, shade:true, target:null,
-  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false, infoBig:false
+  pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false, infoBig:false, collapsed:[]
 };
 let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
 
@@ -1545,7 +1551,7 @@ function renderInfo(){
    Saved setups (files in the "settings" folder beside the program)
    ===================================================================== */
 const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
-  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig','infoBig'];
+  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig','infoBig','collapsed'];
 let SETUPS={names:[],last:'',dir:''};
 const setTxt=t=>{ $('setTxt').textContent=t; };
 function snapshot(){
@@ -1565,7 +1571,7 @@ function applySetup(d){
   $('target').value=S.target?(S.target.name||''):''; $('targetTxt').textContent='';
   if (playing) togglePlay();
   MSG=''; refit();
-  setSwap(S.mapBig); setInfoSwap(S.infoBig);
+  setSwap(S.mapBig); setInfoSwap(S.infoBig); applyCollapsed();
   if (S.src==='live') fetchLive();          // live data is always refreshed (sets time to now)
   update('all');
 }
@@ -1614,6 +1620,22 @@ async function startWithLast(){
   }catch(e){}
   refreshSetups();
 }
+/* Click a yellow section title in the sidebar to collapse / expand it (kept in saved setups) */
+const secKey=h=>h.textContent.trim().toLowerCase();
+function applyCollapsed(){
+  if (!Array.isArray(S.collapsed)) S.collapsed=[];
+  document.querySelectorAll('#side section>h2').forEach(h=>h.parentElement.classList.toggle('collapsed',S.collapsed.includes(secKey(h))));
+}
+function wireCollapse(){
+  document.querySelectorAll('#side section>h2').forEach(h=>{
+    h.title='Click to collapse / expand';
+    h.addEventListener('click',()=>{
+      const k=secKey(h), on=!h.parentElement.classList.contains('collapsed');
+      S.collapsed=S.collapsed.filter(x=>x!==k); if (on) S.collapsed.push(k);
+      applyCollapsed();
+    });
+  });
+}
 function wireSetups(){
   $('saveBtn').addEventListener('click',saveSetup);
   $('setName').addEventListener('keydown',e=>{ if(e.key==='Enter') saveSetup(); });
@@ -1641,7 +1663,7 @@ helpTab('calc');
    ===================================================================== */
 function heartbeat(){ fetch('/api/ping',{cache:'no-store'}).catch(()=>{}); }
 window.addEventListener('pagehide',()=>{ try{ navigator.sendBeacon('/api/bye'); }catch(e){} });
-wire(); wireSetups();
+wire(); wireSetups(); wireCollapse();
 new ResizeObserver(()=>{ resize(); }).observe($('viewWrap'));
 new ResizeObserver(()=>{ resizeMap(); }).observe($('mapWrap'));
 resize(); resizeMap();
