@@ -266,7 +266,9 @@ ol.steps li{margin:7px 0}
 </table>
 <ul>
 <li>χ′ is the zenith angle stretched so the layer goes dark at its own sunset (1.2). For F2, g = (cos χ′)<sup>0.35</sup> using the sun 1.5 h earlier, because F2 lags the sun.</li>
-<li><b>Peak height</b>: M(3000)F2 = 2.85 + 0.45 g, and hmF2 = 1490 / M(3000)F2 − 176 km (Shimazaki) [4].</li>
+<li><b>Peak height</b>: the model uses hmF2 = 1490 / M − 176 km with M = 2.85 + 0.45 g, a tuned day/night height climatology (about 275 km by day, 345 km at night) [4].</li>
+<li><b>From a measured MUF(3000)F2</b> (yours or the ionosonde's, when it gives no hmF2): M(3000)F2 = MUF(3000)F2 ÷ foF2, and hmF2 = 1490 / (M(3000)F2 + ΔM) − 176 km with ΔM = 0.18 / (y − 1.4) + 0.096·(R − 25)/150, y = foF2/foE (at least 1.8). This is Shimazaki's relation with the Bradley–Dudeney correction used in ITU-R P.533 [4][7]; without ΔM the height comes out about 20–30 km too high by day.</li>
+<li><b>High solar activity</b>: foF2 stops growing above R ≈ 160 (solar flux ≈ 200), so R is capped at 160 in the F2 formulas, as in ITU-R P.1239 and P.533 [3][7].</li>
 <li>The D, E, F1 and F2 coefficients above are a simplified climatology tuned to typical mid-latitude values. They are not the International Reference Ionosphere [5]. The F2 winter anomaly and the post-sunset enhancement can be added as optional effects (1.4a).</li>
 <li><b>Your values / live data</b>: the whole model is scaled so foF2 matches your number, or the chosen ionosonde [11], at that place. MUF(3000)F2 ÷ foF2 gives M(3000)F2 and from it hmF2 (or the ionosonde's own hmF2 is used), and the height difference is applied along the path.</li>
 <li>Layers are combined by adding D, E and Es, plus a smooth maximum of F1 and F2.</li>
@@ -345,7 +347,7 @@ ol.steps li{margin:7px 0}
 <li>K. Davies, <i>Ionospheric Radio</i>, IEE Electromagnetic Waves Series 31, Peter Peregrinus, 1990.</li>
 <li>S. Chapman, “The absorption and dissociative or ionizing effect of monochromatic radiation in an atmosphere on a rotating Earth”, <i>Proc. Phys. Soc.</i> 43, 26–45, 1931.</li>
 <li>E-layer critical-frequency relation as given in Davies [1]; see also ITU-R Rec. P.1239, <i>ITU-R reference ionospheric characteristics</i>.</li>
-<li>K. Shimazaki, “World-wide daily variations in the height of the maximum electron density of the ionospheric F2 layer”, <i>J. Radio Res. Labs. Japan</i> 2, 85–97, 1955.</li>
+<li>K. Shimazaki, “World-wide daily variations in the height of the maximum electron density of the ionospheric F2 layer”, <i>J. Radio Res. Labs. Japan</i> 2, 85–97, 1955; with the ΔM correction of P. A. Bradley &amp; J. R. Dudeney, “A simple model of the vertical distribution of electron concentration in the ionosphere”, <i>J. Atmos. Terr. Phys.</i> 35, 2131–2146, 1973.</li>
 <li>D. Bilitza et al., <i>International Reference Ionosphere (IRI)</i>, irimodel.org — the full empirical model, for comparison.</li>
 <li>ITU-R Rec. P.371, <i>Choice of indices for long-term ionospheric predictions</i> (sunspot number ↔ 10.7 cm flux); ITU-R Rec. P.1239 for M(3000)F2.</li>
 <li>ITU-R Rec. P.533, <i>Method for the prediction of the performance of HF circuits</i> (used by VOACAP-style predictions); [7b] ITU-R Rec. P.372, <i>Radio noise</i>.</li>
@@ -552,6 +554,14 @@ const SH75=SHA(75), SH110=SHA(110), SH190=SHA(190), SH300=SHA(300);
 function effCos(chi, sh){ const x=chi*90/(90+sh); return x>=90 ? 0 : Math.cos(x*D2R); }
 function ssnFromSfi(F){ const a=0.00089,b=0.728,c=63.7-F; const d=b*b-4*a*c; return Math.max(0,(-b+Math.sqrt(Math.max(0,d)))/(2*a)); }
 
+// hmF2 from M(3000)F2 with the Bradley & Dudeney (1973) correction used in ITU-R P.533:
+// hmF2 = 1490/(M(3000)F2 + ΔM) − 176 km, ΔM = 0.18/(y − 1.4) + 0.096·(R12 − 25)/150, y = max(foF2/foE, 1.8).
+// (Shimazaki's 1490/M − 176 alone, without ΔM, puts the daytime peak too high.)
+function hmF2FromM(M, foF2, foE, R){
+  const y=Math.max(foF2/Math.max(foE,0.1),1.8);
+  return 1490/(M+0.18/(y-1.4)+0.096*(Math.min(R,160)-25)/150)-176;
+}
+
 // ---- optional F2 effects ----------------------------------------------
 let MODEL = {doy:1, wa:true, pse:false};
 const MAGPOLE = {lat:80.8, lon:-72.7};          // IGRF dipole north pole (approx.)
@@ -592,15 +602,18 @@ function rawIono(lat, lon, sun, sunLag, R, kp){
   const cD = effCos(chi,SH75);
   const foD = (0.24+0.0009*R)*Math.sqrt(cD)+0.012;   // D region (absorption)
   const g = Math.pow(effCos(chiL,SH300),0.35);
+  const RF = Math.min(R,160);                       // foF2 saturates above R12 ≈ 160 (ITU-R P.1239, P.533)
   const alat = Math.abs(lat);
   const latf = 1-0.28*Math.pow(alat/90,2);
-  let day = (3.4+0.040*R)*g, hmAdj = 0;
-  if (MODEL.wa){ const w=winterFactor(lat,R); day*=w.m; hmAdj-=15*w.s; }
-  let foF2 = (2.3+0.018*R+day)*latf;
-  if (MODEL.pse){ const ps=postSunset(lat,lon,sun,R); foF2*=ps.f; hmAdj+=ps.dh; }
+  let day = (3.4+0.040*RF)*g, hmAdj = 0;
+  if (MODEL.wa){ const w=winterFactor(lat,RF); day*=w.m; hmAdj-=15*w.s; }
+  let foF2 = (2.3+0.018*RF+day)*latf;
+  if (MODEL.pse){ const ps=postSunset(lat,lon,sun,RF); foF2*=ps.f; hmAdj+=ps.dh; }
   if (kp>3) foF2 *= Math.max(0.5, 1-(kp-3)*(alat>45?0.08:0.04));
   const aur = (kp>=4 && alat>55) ? (kp-3)*smooth(55,67,alat)*3 : 0; // auroral absorption boost
-  const M = 2.85+0.45*g;                             // M(3000)F2 factor
+  // The model's own peak height: a tuned day/night climatology (≈ 275 km day, 345 km night) written in
+  // Shimazaki form. Measured M(3000)F2 values are converted with hmF2FromM() instead.
+  const M = 2.85+0.45*g;
   return {chi, foE, foF1, foF2, hmF2:1490/M-176+hmAdj, foD, aur};
 }
 
@@ -669,18 +682,19 @@ function buildIono(){
   const yr=new Date(S.time).getUTCFullYear();
   MODEL = {doy:Math.floor((S.time-Date.UTC(yr,0,1))/86400000)+1, wa:!!S.wa, pse:!!S.pse};
   let scale=1, hmOff=0;
-  const calAt=(lat,lon,fo,hm)=>{ const r=rawIono(lat,lon,sun,sunLag,R,S.kp); if(fo>0) scale=fo/r.foF2; if(hm>0) hmOff=hm-r.hmF2; };
+  // fo = measured foF2; hm = measured hmF2, or else M = measured M(3000)F2 (= MUF(3000)F2 / foF2) and foE (model value if not measured)
+  const calAt=(lat,lon,fo,hm,M,foE)=>{ const r=rawIono(lat,lon,sun,sunLag,R,S.kp); if(fo>0) scale=fo/r.foF2;
+    if (!(hm>0) && M>0 && fo>0) hm=hmF2FromM(M,fo,foE>0?foE:r.foE,R);
+    if(hm>0) hmOff=hm-r.hmF2; };
   CAL = {label:`Model — sun position + solar flux ${S.sfi} (SSN≈${Math.round(R)})`};
   if (S.src==='manual' && +S.mFoF2>0){
-    let hm=NaN; const muf=parseFloat(S.mMUF);
-    if (muf>0){ const M=muf/S.mFoF2; hm=1490/M-176; }
-    calAt(S.tx.lat,S.tx.lon,+S.mFoF2,hm);
+    const muf=parseFloat(S.mMUF);
+    calAt(S.tx.lat,S.tx.lon,+S.mFoF2,NaN,muf>0?muf/S.mFoF2:NaN);
     CAL = {label:`Your values: foF2 ${(+S.mFoF2).toFixed(1)} MHz${muf>0?`, MUF(3000) ${muf.toFixed(1)} MHz`:''} at ${S.grid}`};
   } else if (S.src==='live'){
     const st=liveStation();
     if (st){
-      let hm=st.hmf2>0?st.hmf2:NaN; if(!(hm>0) && st.mufd>0) hm=1490/(st.mufd/st.fof2)-176;
-      calAt(st.lat,st.lon,st.fof2,hm);
+      calAt(st.lat,st.lon,st.fof2,st.hmf2>0?st.hmf2:NaN,st.mufd>0?st.mufd/st.fof2:NaN,st.foe);
       CAL = {label:`Live: ${st.name} ionosonde, foF2 ${st.fof2.toFixed(2)} MHz${st.mufd?`, MUF(3000) ${st.mufd.toFixed(1)} MHz`:''} (${ageTxt(st.t)})`};
     } else CAL = {label:'Live data not loaded yet — using model. Press “Fetch live…”.'};
   }
@@ -741,6 +755,11 @@ function traceRay(el, f, opt={}){
     const ox=x, oy=y;
     x += dt/6*(K1[0]+2*K2[0]+2*K3[0]+K4[0]);   y += dt/6*(K1[1]+2*K2[1]+2*K3[1]+K4[1]);
     px+= dt/6*(K1[2]+2*K2[2]+2*K3[2]+K4[2]);   py+= dt/6*(K1[3]+2*K2[3]+2*K3[3]+K4[3]);
+    let hit=false;
+    if (x*x+y*y<RE*RE){ // stepped below the ground: back up to where this step crossed it (straight line, below the ionosphere)
+      const dx=x-ox, dy=y-oy, a2=dx*dx+dy*dy, b=ox*dx+oy*dy, c=ox*ox+oy*oy-RE*RE;
+      const t=clamp((-b-Math.sqrt(Math.max(0,b*b-a2*c)))/a2,0,1); x=ox+t*dx; y=oy+t*dy; hit=true;
+    }
     const seg=Math.hypot(x-ox,y-oy); s+=seg;
     r=Math.sqrt(x*x+y*y); h=r-RE;
     const fpN=(h>=55&&h<=1400)?fp2At(h,Math.atan2(x,y)*R2D):0, n2=1-fpN/f2;
@@ -753,7 +772,7 @@ function traceRay(el, f, opt={}){
     let ev=false;
     if (prevVr>0 && vr<=0 && h>50){ apexes.push({th:ang*R2D, h, dist, layer:layerAt(h,ang*R2D)}); ev=true; }
     prevVr=vr;
-    if (r<RE){
+    if (hit){
       x*=RE/r; y*=RE/r; r=RE; h=0;
       const v=(px*x+py*y)/RE;
       if (v<0){ px-=2*v*x/RE; py-=2*v*y/RE; }
@@ -850,7 +869,7 @@ function rebuildStations(){
     const t=parseT(s.time);
     if (!(s.fof2>0.5) || !(t>0) || Date.now()-t>8*3600e3) continue;
     if (s.cs!=null && s.cs>=0 && s.cs<10) continue;
-    STATIONS.push({name:s.name||s.code, code:s.code, lat:s.lat, lon:s.lon, fof2:s.fof2, mufd:s.mufd, hmf2:s.hmf2, t,
+    STATIONS.push({name:s.name||s.code, code:s.code, lat:s.lat, lon:s.lon, fof2:s.fof2, mufd:s.mufd, hmf2:s.hmf2, foe:s.foe, t,
                    cs:s.cs, d:bearingDist(cp,{lat:s.lat,lon:s.lon}).dist});
   }
   STATIONS.sort((a,b)=>a.d-b.d);
