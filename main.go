@@ -316,6 +316,19 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 			addErr(err)
 			return
 		}
+		// The standard daily index is the Penticton local-noon (20 UT) reading;
+		// the morning and afternoon readings are only checks. Use Noon when present.
+		if arr, ok := v.([]interface{}); ok {
+			noon := []interface{}{}
+			for _, e := range arr {
+				if m, ok := e.(map[string]interface{}); ok && strings.EqualFold(str(m["reporting_schedule"]), "Noon") {
+					noon = append(noon, e)
+				}
+			}
+			if len(noon) > 0 {
+				v = noon
+			}
+		}
 		f, t := lastRecord(v, []string{"flux"})
 		mu.Lock()
 		res.SFI, res.SFITime = f, t
