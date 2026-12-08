@@ -12,7 +12,7 @@ By David M Peterson, AD8MP.
 - Fan of take-off angles, single ray, or every band from 160 m to 6 m; dipole-height lobe angle; best take-off angle to a target grid.
 - Signal strength at each landing (dBm, S-units, SNR) from power, antenna gains, path spreading, absorption, ground losses and ITU-R P.372 noise.
 - Optional F2 effects, each on/off: F2 winter anomaly and post-sunset (pre-reversal) enhancement.
-- Built-in Help (F1): every calculation with its sources, all fields and terms, how to use it, and About.
+- Built-in Help (F1): every calculation with its sources, all fields and terms, how to use it, ionospheric ducting, and About.
 - Metric (km) or imperial (miles) for every distance and height.
 - Named setups saved to a `settings` folder beside the program; it always opens with the last one saved.
 - Globe cross-section (rotatable by dragging the rim) and unrolled distance × height views, world map with terminator and landing points, sporadic-E cloud, MUF/LUF tracing.

@@ -67,7 +67,7 @@ CONTROLS
                and imperial (miles); the choice is saved with your setups.
 
   Help         Press "? Help" (or F1) for: how every calculation is done, with sources;
-               every field and term explained; how to use the program; and About.
+               every field and term explained; how to use the program; ionospheric ducting; and About.
 
   Mouse: scroll = zoom, drag = pan, double-click = re-fit (also un-rotates),
          click a ray to select it.

@@ -225,6 +225,7 @@ ol.steps li{margin:7px 0}
     <button data-ht="calc" class="on">Calculations &amp; sources</button>
     <button data-ht="terms">Fields &amp; terminology</button>
     <button data-ht="use">How to use</button>
+    <button data-ht="duct">Ionospheric ducting</button>
     <button data-ht="about">About</button>
    </div>
    <button id="helpClose" title="Close (Esc)">✕</button>
@@ -462,8 +463,19 @@ ol.steps li{margin:7px 0}
 </div>
 
 <!-- ============================================================ 4 -->
+<div class="hsec" id="ht-duct">
+<h2>4 · What does trap HF signals: ionospheric ducting (chordal hop)</h2>
+<p>While HF signals ignore tropospheric ducts, they can be trapped much higher up—between 100 and 400 km—inside the ionosphere (specifically between the E and F layers).</p>
+<ul>
+<li><b>How it works:</b> Under certain conditions (often near the day/night terminator or across the geomagnetic equator), an HF signal enters the ionosphere at a shallow angle and gets trapped in an ionospheric duct (or propagates via chordal hops).</li>
+<li><b>The result:</b> Instead of bouncing back down to Earth every 1,000–3,000 km, the signal glides along the curve of the ionosphere for thousands of kilometers without touching the ground. To stations in the middle, the signal completely disappears (“skip zone”), only to drop back down to Earth thousands of miles away—or even travel all the way around the globe (long-path or round-the-world echo).</li>
+</ul>
+<p class="tip"><b>In this program:</b> a ray that keeps bouncing high without touching the ground is ducting. Try the grey line on 40 m and 80 m with a low take-off angle to see it.</p>
+</div>
+
+<!-- ============================================================ 5 -->
 <div class="hsec" id="ht-about">
-<h2>4 · About</h2>
+<h2>5 · About</h2>
 <div class="about">
 <img src="/favicon.ico" alt="HF Propagation - AD8MP icon" width="96" height="96">
 <p>This program is theoretical, just as antenna modeling software is theoretical. Your mileage on any transmission may vary. The program was born out of a desire to better understand what was happening when the electrons left my antenna. All I can say is try entering data as best you can, and see if there is any truth in what you see. Being that I really didn't write the program, but only prompted Claude AI with what I was looking for with a few very minor tweaks, I do not make any claims of accuracy, or take claim to any copyright. This is purely open source, and free to the world (you get what you pay for). My personal experimenting so far shows that this is a reasonable approximation of what is happening in the ionosphere when the electrons leave the radiator. I hope you enjoy learning as much as I do. God Bless and 73, AD8MP.</p>
