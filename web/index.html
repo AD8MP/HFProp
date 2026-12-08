@@ -46,7 +46,7 @@ button.on{background:linear-gradient(#3878b0,#2b5f92);border-color:var(--acc);bo
 .small{font-size:11.5px}
 .cond{margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
 .foot{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
-#main{display:grid;grid-template-rows:auto 1fr 290px;min-width:0;min-height:0}
+#main{position:relative;display:grid;grid-template-rows:auto 1fr 290px;min-width:0;min-height:0}
 #topbar{display:flex;gap:8px;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px 10px;white-space:nowrap}
 .chip b{color:var(--acc2);font-weight:600}
@@ -77,6 +77,15 @@ tbody tr:hover td{background:#1a2b47}
 .msg{background:#13294a;border:1px solid #2b4f80;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:12px}
 .subhead{margin:8px 0 3px;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}
 .opt{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:4px 0}
+#pick{position:absolute;display:none;z-index:20;background:#0a1a2e;overflow:hidden;border-bottom:1px solid var(--line)}
+#pick.open{display:block}
+#pickCv{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#pickCv.drag{cursor:grabbing}
+#pickInfo{position:absolute;left:10px;top:10px;background:rgba(10,16,30,.85);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;pointer-events:none;min-width:160px}
+#pickInfo b{color:var(--acc2);font-size:14px}
+#pickHint{position:absolute;left:10px;bottom:8px;color:var(--muted);font-size:11.5px;pointer-events:none;background:rgba(10,16,30,.7);padding:2px 8px;border-radius:6px}
+#pickZoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+#pickZoom button{width:30px;padding:2px 0;font-size:15px;font-weight:600}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
 
 #help{position:fixed;inset:0;background:rgba(2,6,16,.72);display:none;z-index:50;align-items:center;justify-content:center}
@@ -121,7 +130,7 @@ ol.steps li{margin:7px 0}
     <div class="row"><label>Grid / QTH</label><input id="grid" class="grow" value="EN82nm" title="Maidenhead grid (4, 6 or 8 characters) or lat,lon"></div>
     <div class="muted small" id="llTxt"></div>
     <div class="row"><label>Beam az°</label><input type="range" id="azR" min="0" max="359" step="1"><input type="number" id="az" class="num" min="0" max="359" step="1"></div>
-    <div class="row"><label>Aim at</label><input id="target" class="grow" placeholder="grid (JN58) or lat,lon"><button id="aimBtn">Aim</button></div>
+    <div class="row"><label>Aim at</label><input id="target" class="grow" placeholder="grid (JN58) or lat,lon"><button id="mapPickBtn" title="Pick the Aim-at grid square on a world map (double-click a square)">Map</button><button id="aimBtn">Aim</button></div>
     <div class="muted small" id="targetTxt"></div>
   </section>
 
@@ -219,6 +228,7 @@ ol.steps li{margin:7px 0}
     <div id="mapWrap"><canvas id="map"></canvas></div>
     <div id="results"></div>
   </div>
+  <div id="pick"><canvas id="pickCv"></canvas><div id="pickInfo"></div><div id="pickZoom"><button id="pickIn" title="Zoom in">+</button><button id="pickOut" title="Zoom out">−</button><button id="pickHome" title="Whole world">⌂</button></div><div id="pickHint">Scroll = zoom · click and hold to drag = pan · double-click a grid square to put it in “Aim at” · press Map (or Esc) to close without choosing</div></div>
 </main>
 
 <div id="help" role="dialog" aria-modal="true" aria-label="Help">
@@ -413,6 +423,7 @@ The scale factor is limited to 0.25–3.5, so an obviously bad reading cannot di
 <dt>Grid / QTH</dt><dd>Your Maidenhead locator (e.g. EN82nm) or latitude,longitude.</dd>
 <dt>Beam az°</dt><dd>Compass direction of the path, 0–359° from true north. The globe view is a slice through the Earth along this direction.</dd>
 <dt>Aim at</dt><dd>A grid or lat,lon of a target station. Aim points the beam at it and shows bearing and distance; a magenta marker appears where it lies on the path.</dd>
+<dt>Map (beside Aim at)</dt><dd>Turns the large center panel into a world map with country, US state, Canadian province and (zoomed in) US county outlines and names, overlaid with the Maidenhead grid. Scroll to zoom, click and hold to drag it around. Double-click a grid square to put it in “Aim at” and aim at it; the map then closes. Press Map again (or Esc) to close it without choosing. The square entered is the finest one drawn: 4 characters (FN42), or 6 (FN42ab) once zoomed in far enough to show subsquares.</dd>
 <dt>Band / Freq MHz</dt><dd>Operating frequency. λ is the wavelength.</dd>
 <dt>Take-off°</dt><dd>Elevation angle of the ray above the horizon as it leaves the antenna.</dd>
 <dt>Rays</dt><dd><i>Fan</i>: many take-off angles at one frequency (set From, To and Step). <i>Single ray</i>: just one. <i>Every band</i>: 160 m to 6 m at the chosen angle.</dd>
@@ -1685,6 +1696,199 @@ $('helpClose').addEventListener('click',closeHelp);
 $('help').addEventListener('click',e=>{ if(e.target.id==='help') closeHelp(); });
 window.addEventListener('keydown',e=>{ if(e.key==='F1'){ e.preventDefault(); openHelp(); } else if(e.key==='Escape') closeHelp(); });
 helpTab('calc');
+/* =====================================================================
+   "Aim at" Map picker: zoomable world map with the Maidenhead grid
+   ===================================================================== */
+const PK={open:false, cx:0.5, cy:0.42, z:0, W:400, H:300, DPR:1, data:null, loading:false, err:'',
+  hover:null, drag:null, raf:0, layers:null};
+const pkCv=$('pickCv'), pkCtx=pkCv.getContext('2d');
+const PK_MAXLAT=85.0511, PK_ZMAX=600000;
+const pkX=lon=>(lon+180)/360;
+const pkY=lat=>{ const p=clamp(lat,-PK_MAXLAT,PK_MAXLAT)*D2R; return (1-Math.log(Math.tan(Math.PI/4+p/2))/Math.PI)/2; };
+const pkLat=Y=>R2D*Math.atan(Math.sinh(Math.PI*(1-2*Y)));
+const pkSX=X=>PK.W/2+(X-PK.cx)*PK.z, pkSY=Y=>PK.H/2+(Y-PK.cy)*PK.z;
+function pkToLL(sx,sy){ const X=PK.cx+(sx-PK.W/2)/PK.z, Y=PK.cy+(sy-PK.H/2)/PK.z;
+  return {lon:((X*360)%360+360)%360-180, lat:pkLat(clamp(Y,0,1)), Y}; }
+function pkPanel(){ return S.infoBig ? $('results') : $('viewWrap'); }
+function pkPlace(){
+  const el=pkPanel(), pk=$('pick');
+  pk.style.left=el.offsetLeft+'px'; pk.style.top=el.offsetTop+'px';
+  pk.style.width=el.offsetWidth+'px'; pk.style.height=el.offsetHeight+'px';
+  const r=pkCv.getBoundingClientRect(); PK.DPR=window.devicePixelRatio||1;
+  PK.W=Math.max(100,r.width); PK.H=Math.max(100,r.height);
+  pkCv.width=Math.round(PK.W*PK.DPR); pkCv.height=Math.round(PK.H*PK.DPR);
+  pkClampView(); pkDraw();
+}
+function pkClampView(){
+  const zmin=Math.max(PK.W/1.05, 64); PK.z=clamp(PK.z||zmin, zmin, PK_ZMAX);
+  PK.cx=((PK.cx%1)+1)%1;
+  const hy=PK.H/2/PK.z; PK.cy = hy>=0.5 ? 0.5 : clamp(PK.cy, hy, 1-hy);
+}
+function pkHome(){ PK.z=0; PK.cx=pkX(S.tx?S.tx.lon:0); PK.cy=pkY(30); pkClampView(); pkDraw(); }
+function pkOpen(){
+  PK.open=true; $('pick').classList.add('open'); $('mapPickBtn').classList.add('on');
+  if (!PK.z) { PK.cx=pkX(S.tx?S.tx.lon:0); PK.cy=pkY(30); }
+  PK.hover=null; pkPlace(); pkLoad();
+}
+function pkClose(){ PK.open=false; PK.drag=null; $('pick').classList.remove('open'); $('mapPickBtn').classList.remove('on'); }
+async function pkLoad(){
+  if (PK.data||PK.loading) return; PK.loading=true; PK.err=''; pkDraw();
+  try{ const r=await fetch('/api/mapdata'); if(!r.ok) throw new Error(r.status); PK.data=await r.json(); pkBuild(); }
+  catch(e){ PK.err='Map outlines could not be loaded'+(LAND?' (showing coastlines only)':'')+'.'; }
+  PK.loading=false; pkDraw();
+}
+// Decode the compact rings into Path2D objects in Mercator world units (0..1).
+function pkBuild(){
+  const d=PK.data, L={};
+  for (const key of ['countries','provinces','states','counties']){
+    const q=(d.q&&d.q[key])||100;
+    L[key]=(d[key]||[]).map(f=>{
+      const path=new Path2D(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      for (const r of f.p){ let a=0,b=0;
+        for (let i=0;i<r.length;i+=2){ a+=r[i]; b+=r[i+1]; const X=pkX(a/q), Y=pkY(b/q);
+          if (i) path.lineTo(X,Y); else path.moveTo(X,Y);
+          if(X<x0)x0=X; if(X>x1)x1=X; if(Y<y0)y0=Y; if(Y>y1)y1=Y; }
+        path.closePath(); }
+      return {n:f.n, s:f.s, r:f.r||5, path, bb:[x0,y0,x1,y1], lx:pkX(f.x), ly:pkY(f.y)};
+    });
+  }
+  PK.layers=L; PK.data=true;
+}
+function pkLandPaths(){ // fallback: the small map's coastlines
+  if (PK.land || !LAND) return PK.land||null;
+  PK.land=LAND.map(poly=>{ const path=new Path2D(); for(const ring of poly){ ring.forEach((p,i)=>{ const X=pkX(p[0]),Y=pkY(p[1]); i?path.lineTo(X,Y):path.moveTo(X,Y); }); path.closePath(); } return path; });
+  return PK.land;
+}
+function pkDraw(){ if (PK.open && !PK.raf) PK.raf=requestAnimationFrame(pkRender); }
+// Grid cell (field / square / subsquare) containing lon,lat at a level.
+const PK_LVL=[{w:20,h:10},{w:2,h:1},{w:5/60,h:2.5/60}];
+function pkCell(lon,lat,lvl){
+  const n=[2,4,6][lvl], c=PK_LVL[lvl];
+  const lon0=Math.floor((lon+180)/c.w+1e-9)*c.w-180, lat0=Math.floor((lat+90)/c.h+1e-9)*c.h-90;
+  const g=llToGrid(lat0+c.h/2, lon0+c.w/2);
+  return {grid:g.slice(0,n), lon0, lat0, lon1:lon0+c.w, lat1:lat0+c.h};
+}
+function pkLevel(){ // finest grid level drawn at this zoom: 0 fields, 1 squares, 2 subsquares
+  const pxDeg=PK.z/360; return pxDeg*PK_LVL[2].w>=16 ? 2 : (pxDeg*PK_LVL[1].w>=10 ? 1 : 0); }
+function pkRender(){
+  PK.raf=0; if (!PK.open) return;
+  const c=pkCtx, W=PK.W, H=PK.H, z=PK.z, D=PK.DPR;
+  c.setTransform(D,0,0,D,0,0); c.clearRect(0,0,W,H);
+  c.fillStyle='#06101e'; c.fillRect(0,0,W,H);
+  const vx0=PK.cx-W/2/z, vx1=PK.cx+W/2/z, vy0=PK.cy-H/2/z, vy1=PK.cy+H/2/z;
+  const ks=[]; for (let k=Math.floor(vx0); k<=Math.floor(vx1); k++) ks.push(k);
+  const vis=(bb,k)=>bb[2]+k>=vx0 && bb[0]+k<=vx1 && bb[3]>=vy0 && bb[1]<=vy1;
+  const L=PK.layers;
+  for (const k of ks){
+    const ox=W/2+(k-PK.cx)*z, oy=H/2-PK.cy*z;
+    c.setTransform(D,0,0,D,0,0);
+    c.fillStyle='#123a5e'; c.fillRect(ox,oy,z,z);
+    c.setTransform(D*z,0,0,D*z,D*ox,D*oy);
+    const lw=px=>{ c.lineWidth=px/z; };
+    if (L){
+      c.fillStyle='#2e5a3d'; for (const f of L.countries) if (vis(f.bb,k)) c.fill(f.path,'evenodd');
+      if (z>9000){ lw(0.6); c.strokeStyle='rgba(255,255,255,0.22)'; for (const f of L.counties) if (vis(f.bb,k)) c.stroke(f.path); }
+      lw(z>9000?1.4:1); c.strokeStyle='rgba(225,235,255,0.6)';
+      for (const f of L.states) if (vis(f.bb,k)) c.stroke(f.path);
+      for (const f of L.provinces) if (vis(f.bb,k)) c.stroke(f.path);
+      lw(1.3); c.strokeStyle='#b9dcbf'; for (const f of L.countries) if (vis(f.bb,k)) c.stroke(f.path);
+    } else { const land=pkLandPaths(); if (land){ c.fillStyle='#2e5a3d'; c.strokeStyle='#b9dcbf'; lw(1); for (const p of land){ c.fill(p,'evenodd'); c.stroke(p); } } }
+  }
+  c.setTransform(D,0,0,D,0,0);
+  pkGrid(c,vx0,vx1,vy0,vy1);
+  if (L) pkLabels(c,ks,vis);
+  // hovered square
+  if (PK.hover){ const h=PK.hover;
+    for (const k of ks){ const x0=pkSX(pkX(h.lon0)+k), x1=pkSX(pkX(h.lon1)+k), y0=pkSY(pkY(h.lat1)), y1=pkSY(pkY(h.lat0));
+      c.fillStyle='rgba(79,195,247,0.22)'; c.fillRect(x0,y0,x1-x0,y1-y0); c.strokeStyle='#4fc3f7'; c.lineWidth=2; c.strokeRect(x0,y0,x1-x0,y1-y0); } }
+  // station and current target
+  const mark=(ll,col,txt)=>{ if(!ll) return; for (const k of ks){ const x=pkSX(pkX(ll.lon)+k), y=pkSY(pkY(ll.lat)); if(x<-20||x>W+20) continue;
+    c.fillStyle=col; c.strokeStyle='#000'; c.lineWidth=1.5; c.beginPath(); c.arc(x,y,5,0,2*Math.PI); c.fill(); c.stroke();
+    pkText(c,txt,x+8,y-8,'600 12px "Segoe UI",system-ui,sans-serif',col,'left'); } };
+  mark(S.tx,'#ffd166',S.call||'Station');
+  if (S.target) mark(S.target,'#ff5bd8','Aim: '+S.target.name);
+  // info box
+  const lvl=pkLevel(), info=$('pickInfo');
+  if (PK.loading) info.innerHTML='Loading map…';
+  else if (PK.err) info.innerHTML=PK.err;
+  else if (PK.hover) info.innerHTML=`<b>${PK.hover.grid}</b> &nbsp;<span class="muted">${PK.mouse.lat.toFixed(2)}°, ${PK.mouse.lon.toFixed(2)}°</span><br><span class="muted small">Double-click to aim at ${PK.hover.grid}</span>`;
+  else info.innerHTML=`<span class="muted">${lvl===2?'Subsquares (6-character) shown':(lvl===1?'Squares (4-character) shown':'Zoom in to see 4-character squares')}</span>`;
+}
+function pkText(c,t,x,y,font,col,align){
+  c.font=font; c.textAlign=align||'center'; c.textBaseline='middle'; c.lineJoin='round';
+  c.strokeStyle='rgba(4,10,22,0.85)'; c.lineWidth=3; c.strokeText(t,x,y); c.fillStyle=col; c.fillText(t,x,y);
+}
+function pkGrid(c,vx0,vx1,vy0,vy1){
+  const pxDeg=PK.z/360, W=PK.W, H=PK.H; PK.placed=[];
+  const lat0=pkLat(clamp(vy1,0,1)), lat1=pkLat(clamp(vy0,0,1));
+  const yTop=Math.max(0,pkSY(0)), yBot=Math.min(H,pkSY(1));
+  const lvls=[{w:20,h:10,col:'rgba(255,180,84,0.85)',lw:1.6},{w:2,h:1,col:'rgba(255,209,102,0.5)',lw:1},{w:5/60,h:2.5/60,col:'rgba(255,209,102,0.28)',lw:1}];
+  const maxL=pkLevel();
+  for (let l=maxL; l>=0; l--){ const L=lvls[l];
+    c.strokeStyle=L.col; c.lineWidth=L.lw; c.beginPath();
+    const lonA=vx0*360-180, lonB=vx1*360-180;
+    for (let lon=Math.floor((lonA+180)/L.w)*L.w-180; lon<=lonB+1e-9; lon+=L.w){ const x=Math.round(pkSX(pkX(lon)))+0.5; c.moveTo(x,yTop); c.lineTo(x,yBot); }
+    for (let lat=Math.max(-90,Math.floor((lat0+90)/L.h)*L.h-90); lat<=Math.min(90,lat1+L.h); lat+=L.h){ const y=Math.round(pkSY(pkY(lat)))+0.5; if(y<yTop-1||y>yBot+1) continue; c.moveTo(0,y); c.lineTo(W,y); }
+    c.stroke();
+  }
+  // grid labels: the finest level that has room, plus field names
+  const lab=(l,font,col,fmt)=>{ const L=lvls[l], lonA=vx0*360-180, lonB=vx1*360-180;
+    let n=0; for (let lon=Math.floor((lonA+180)/L.w)*L.w-180; lon<lonB; lon+=L.w)
+      for (let lat=Math.max(-90,Math.floor((lat0+90)/L.h)*L.h-90); lat<Math.min(90,lat1); lat+=L.h){
+        if (++n>4000) return;
+        const cl=lon+L.w/2, ct=lat+L.h/2, g=llToGrid(ct,((cl+540)%360)-180);
+        const x=pkSX(pkX(cl)), y=pkSY(pkY(ct)), t=fmt(g); if (x<-40||x>W+40||y<-20||y>H+20) continue;
+        pkText(c,t,x,y,font,col); PK.placed.push([x,y,c.measureText(t).width+4,13]); } };
+  const sqW=pxDeg*2, ssW=pxDeg*5/60;
+  if (ssW>=34) lab(2,'11px "Segoe UI",system-ui,sans-serif','rgba(255,225,150,0.8)',g=>ssW>=58?g.slice(0,4)+g.slice(4,6):g.slice(4,6));
+  else if (sqW>=26) lab(1,'600 11px "Segoe UI",system-ui,sans-serif','rgba(255,225,150,0.85)',g=>sqW>=44?g.slice(0,4):g.slice(2,4));
+  if (pxDeg*20>=40 && sqW<26) lab(0,'700 15px "Segoe UI",system-ui,sans-serif','rgba(255,190,100,0.5)',g=>g.slice(0,2));
+}
+function pkLabels(c,ks,vis){
+  const W=PK.W, H=PK.H, z=PK.z, placed=PK.placed||[];
+  const fits=(x,y,w,h)=>{ if (x-w/2<2||x+w/2>W-2||y-h/2<2||y+h/2>H-2) return false;
+    for (const p of placed) if (Math.abs(p[0]-x)*2<p[2]+w && Math.abs(p[1]-y)*2<p[3]+h) return false; placed.push([x,y,w,h]); return true; };
+  const layer=(arr,font,col,minFrac,maxW,filter)=>{
+    c.font=font; const items=[];
+    for (const f of arr){ if (filter&&!filter(f)) continue;
+      for (const k of ks){ if (!vis(f.bb,k)) continue; const bw=(f.bb[2]-f.bb[0])*z; if (bw>W*maxW) continue;
+        const x=pkSX(f.lx+k), y=pkSY(f.ly); if (x<0||x>W||y<0||y>H) continue; items.push([f,x,y,bw]); } }
+    items.sort((a,b)=>(a[0].r-b[0].r)||(b[3]-a[3]));
+    for (const [f,x,y,bw] of items){ const tw=c.measureText(f.n).width; if (bw<tw*minFrac) continue; if (fits(x,y,tw+6,15)) pkText(c,f.n,x,y,font,col); }
+  };
+  layer(PK.layers.countries,'600 12.5px "Segoe UI",system-ui,sans-serif','#ffffff',0.6,40);
+  if (z>1800){ layer(PK.layers.states,'11.5px "Segoe UI",system-ui,sans-serif','#ffe29a',0.7,40); layer(PK.layers.provinces,'11.5px "Segoe UI",system-ui,sans-serif','#ffe29a',0.5,40); }
+  if (z>9000) layer(PK.layers.counties,'10.5px "Segoe UI",system-ui,sans-serif','#cfe0ff',0.85,40);
+}
+function pkSetHover(e){
+  const r=pkCv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, ll=pkToLL(mx,my);
+  if (ll.Y<0||ll.Y>1){ PK.hover=null; PK.mouse=null; pkDraw(); return; }
+  PK.mouse=ll; PK.hover=pkCell(ll.lon,ll.lat,Math.max(1,pkLevel())); pkDraw();
+}
+function pkZoomAt(f,mx,my){
+  const X=PK.cx+(mx-PK.W/2)/PK.z, Y=PK.cy+(my-PK.H/2)/PK.z;
+  PK.z*=f; pkClampView(); PK.cx=X-(mx-PK.W/2)/PK.z; PK.cy=Y-(my-PK.H/2)/PK.z; pkClampView(); pkDraw();
+}
+pkCv.addEventListener('wheel',e=>{ e.preventDefault(); const r=pkCv.getBoundingClientRect();
+  pkZoomAt(Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)), e.clientX-r.left, e.clientY-r.top); pkSetHover(e); },{passive:false});
+pkCv.addEventListener('mousedown',e=>{ if (e.button!==0) return; e.preventDefault(); PK.drag={x:e.clientX,y:e.clientY,cx:PK.cx,cy:PK.cy,moved:0}; pkCv.classList.add('drag'); });
+window.addEventListener('mousemove',e=>{ if (!PK.open) return;
+  if (PK.drag){ const d=PK.drag, dx=e.clientX-d.x, dy=e.clientY-d.y; d.moved=Math.max(d.moved,Math.hypot(dx,dy));
+    PK.cx=d.cx-dx/PK.z; PK.cy=d.cy-dy/PK.z; pkClampView(); }
+  if (e.target===pkCv) pkSetHover(e); else if (!PK.drag && PK.hover){ PK.hover=null; } pkDraw(); });
+window.addEventListener('mouseup',()=>{ if (PK.drag){ PK.lastMoved=PK.drag.moved; PK.drag=null; pkCv.classList.remove('drag'); } });
+pkCv.addEventListener('mouseleave',()=>{ if(!PK.drag){ PK.hover=null; pkDraw(); } });
+pkCv.addEventListener('dblclick',e=>{ e.preventDefault(); if ((PK.lastMoved||0)>5) return;
+  pkSetHover(e); if (!PK.hover) return; const g=PK.hover.grid;
+  $('target').value=g; pkClose(); if (setTarget(g)){ refit(); update('all'); } });
+$('pickIn').addEventListener('click',()=>pkZoomAt(2,PK.W/2,PK.H/2));
+$('pickOut').addEventListener('click',()=>pkZoomAt(0.5,PK.W/2,PK.H/2));
+$('pickHome').addEventListener('click',pkHome);
+$('pickZoom').addEventListener('dblclick',e=>e.stopPropagation());
+$('mapPickBtn').addEventListener('click',()=>{ PK.open?pkClose():pkOpen(); });
+window.addEventListener('keydown',e=>{ if (e.key==='Escape' && PK.open && !$('help').classList.contains('open')) pkClose(); },true);
+{ const ro=new ResizeObserver(()=>{ if (PK.open) pkPlace(); }); ['main','viewWrap','results'].forEach(id=>ro.observe($(id))); }
+
 /* =====================================================================
    Start
    ===================================================================== */

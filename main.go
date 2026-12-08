@@ -28,6 +28,13 @@ var indexHTML []byte
 //go:embed web/HFProp.ico
 var iconICO []byte
 
+// Country, Canadian province, US state and county outlines for the
+// "Aim at" Map picker (built by tools/build_mapdata.py), so the map
+// works offline.
+//
+//go:embed web/mapdata.json
+var mapDataJSON []byte
+
 const version = "1.0"
 
 var (
@@ -79,6 +86,11 @@ func main() {
 	})
 	mux.HandleFunc("/api/live", handleLive)
 	mux.HandleFunc("/api/land", handleLand)
+	mux.HandleFunc("/api/mapdata", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(mapDataJSON)
+	})
 	settingsDir = setupSettingsDir()
 	mux.HandleFunc("/api/settings", handleSettings)
 	mux.HandleFunc("/api/settings/", handleSettings)
