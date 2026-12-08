@@ -306,6 +306,33 @@ ol.steps li{margin:7px 0}
 <li>The daytime equatorial anomaly itself and evening spread-F are not modelled.</li>
 </ul>
 
+<h3>1.4b How the “At station” foF2 is worked out</h3>
+<p>The Explanation panel's <b>At station</b> line (and the foF2 chip in the top bar, rounded to 0.1 MHz) is the F2 critical frequency directly above your own locator, at the time on the time slider. It is the first sample of the path ionosphere (distance 0), so it is exactly the foF2 the rays start in. It is worked out in these steps:</p>
+<ol>
+<li><b>Sunspot number</b>: R is solved from your Solar flux with F10.7 = 63.7 + 0.728 R + 0.00089 R² (1.3). For the F2 formulas R is capped at 160 (R<sub>F</sub> = min(R, 160)), because foF2 stops growing at very high solar activity (ITU-R P.1239, P.533) [3][7].</li>
+<li><b>Lagged solar zenith angle</b>: χ<sub>L</sub> is the sun's zenith angle at your station 1.5 hours <i>before</i> the chosen time, because F2 builds up and decays slowly.</li>
+<li><b>Daylight factor</b>: χ<sub>L</sub> is stretched so it reaches 90° when the sun sets at 300 km, not at the ground: χ′ = χ<sub>L</sub>·90 / (90 + 17.2°). Then g = (cos χ′)<sup>0.35</sup>, or g = 0 when the 300 km level is in darkness. g is 1 with the sun overhead and 0 at night.</li>
+<li><b>Night part</b> (always there): 2.3 + 0.018 R<sub>F</sub> MHz.</li>
+<li><b>Day part</b>: (3.4 + 0.040 R<sub>F</sub>)·g MHz, multiplied by the winter-anomaly factor 1 + A·S·L when that option is on (1.4a).</li>
+<li><b>Latitude</b>: the sum is multiplied by 1 − 0.28·(latitude/90)², which lowers foF2 gently towards the poles.</li>
+<li><b>Post-sunset enhancement</b> (if on): × (1 + E·(0.30·C + 0.10·M)), see 1.4a.</li>
+<li><b>Geomagnetic storm</b>: when Kp is above 3, × (1 − 0.04·(Kp − 3)), or 0.08 per Kp step above 45° latitude, never below × 0.5.</li>
+<li><b>Calibration</b>, set by <i>foF2 from</i>:
+<ul>
+<li><i>Model</i>: nothing more; the result of steps 1–8 is shown.</li>
+<li><i>My foF2 / MUF values</i>: the model is scaled by your foF2 ÷ the model's foF2 at your locator, so “At station” equals the number you typed.</li>
+<li><i>Live ionosonde</i>: the scale factor is the ionosonde's foF2 ÷ the model's foF2 <i>at the ionosonde</i>, and that same factor is applied at your station. So “At station” equals the ionosonde value only if the ionosonde is at your location; otherwise it is the model's foF2 at your station × that ratio.</li>
+</ul>
+The scale factor is limited to 0.25–3.5, so an obviously bad reading cannot distort the whole path.</li>
+</ol>
+<p>In short: <b>foF2 = [2.3 + 0.018 R<sub>F</sub> + (3.4 + 0.040 R<sub>F</sub>)·g·W]·(1 − 0.28(lat/90)²)·P·K·scale</b>, where W is the winter-anomaly factor, P the post-sunset factor and K the storm factor (each 1 when not in use).</p>
+<p><b>Worked example</b> — EN82nm (42.5° N), solar flux 150 (R ≈ 105), Kp 2, winter anomaly on, 15 December, Model:</p>
+<ul>
+<li>Local noon: χ<sub>L</sub> = 68.8°, g = 0.80, winter factor 1.36. foF2 = [2.3 + 1.89 + (3.4 + 4.20)·0.80·1.36]·0.94 ≈ <b>11.7 MHz</b>.</li>
+<li>Midnight: g = 0, so foF2 = (2.3 + 1.89)·0.94 ≈ <b>3.9 MHz</b>.</li>
+</ul>
+<p>The hmF2 shown next to it comes from the model's height (1.4), moved by the height calibration from a measured MUF(3000)F2 or hmF2 when available, and is kept between 220 and 520 km.</p>
+
 <h3>1.5 Refraction</h3>
 <ul>
 <li>Plasma frequency f<sub>p</sub>² = 80.6·N (Hz², N in electrons/m³), i.e. f<sub>p</sub> ≈ 8.98·√N Hz.</li>
