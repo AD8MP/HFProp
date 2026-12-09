@@ -1,9 +1,10 @@
-import json, math
+import json, math, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 SS = 1024
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-land = json.load(open('/mnt/user-data/uploads/AroundtheWorld/land110m.json'))
+# Coastlines: the repo's land110m.json (one folder up from this script).
+land = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'land110m.json')))
 
 def polys(gj):
     out = []
