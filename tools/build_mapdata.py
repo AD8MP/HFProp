@@ -32,7 +32,7 @@ def rings_of(geom):
 
 
 def encode(ring, q):
-    out, prev, first = [], None, None
+    out, prev = [], None
     for lon, lat in ring:
         p = (round(lon * q), round(lat * q))
         if p == prev:

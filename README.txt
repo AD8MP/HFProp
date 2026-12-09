@@ -68,6 +68,10 @@ CONTROLS
   Units        Display > Units switches every distance and height between metric (km)
                and imperial (miles); the choice is saved with your setups.
 
+  Options      Press "Options" (the gear button) (or F2) to switch the on/off settings: sporadic E, F2 winter
+               anomaly, post-sunset enhancement, animation, ionosphere shading and the sun
+               marker. The sidebar lists which ones are on.
+
   Help         Press "? Help" (or F1) for: how every calculation is done, with sources;
                every field and term explained; how to use the program; ionospheric ducting; and About.
 

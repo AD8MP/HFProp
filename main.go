@@ -163,12 +163,6 @@ func num(v interface{}) *float64 {
 			return nil
 		}
 		return &f
-	case json.Number:
-		f, err := t.Float64()
-		if err != nil {
-			return nil
-		}
-		return &f
 	}
 	return nil
 }
@@ -358,7 +352,7 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 			v2, err2 := getJSON("https://services.swpc.noaa.gov/json/planetary_k_index_1m.json")
 			if err2 == nil {
 				f, t = lastRecord(v2, []string{"estimated_kp", "kp_index", "Kp", "kp"})
-			} else if err != nil {
+			} else {
 				addErr(err2)
 			}
 		}
