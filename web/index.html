@@ -110,11 +110,18 @@ ol.steps li{margin:7px 0}
 .about{display:flex;gap:20px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:15px;line-height:1.6}
 .about img{flex:none;border-radius:16px}
 .helpbtn{margin-left:auto;font-weight:600}
+.hbtns{margin-left:auto;display:flex;gap:6px;flex:none}
+.hbtns button{white-space:nowrap;font-weight:600}
+#opts{position:fixed;inset:0;background:rgba(2,6,16,.55);display:none;z-index:45;align-items:center;justify-content:center}
+#opts.open{display:flex}
+.optbox{width:min(440px,94vw);max-height:90vh;background:var(--panel);border:1px solid #2f4a78;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.optbody{overflow:auto;padding:4px 16px 14px}
+.optbody h3{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--acc2);margin:12px 0 4px;font-weight:600}
 </style>
 </head>
 <body>
 <aside id="side">
-  <div style="display:flex;align-items:center;gap:8px"><h1>HF Propagation <span>- AD8MP</span></h1><button id="helpBtn" class="helpbtn" title="Help (F1)">? Help</button></div>
+  <div style="display:flex;align-items:center;gap:8px"><h1>HF Propagation <span>- AD8MP</span></h1><span class="hbtns"><button id="optBtn" title="On/off options (F2)">⚙ Options</button><button id="helpBtn" title="Help (F1)">? Help</button></span></div>
   <div class="sub">HF ionospheric ray tracer — watch your signal leave the antenna, refract, skip and circle the globe.</div>
 
   <section>
@@ -162,6 +169,7 @@ ol.steps li{margin:7px 0}
     <h2>Time &amp; sun (day / grey line / night)</h2>
     <div class="row"><label>UTC</label><input type="datetime-local" id="utc" class="grow"><button id="nowBtn">Now</button></div>
     <div class="row"><label>UTC time</label><input type="range" id="tR" min="0" max="1435" step="5"><button id="playBtn" title="Animate through 24 hours">▶ 24 h</button></div>
+    <div class="row"><label>Local</label><span class="small" id="locTxt"></span></div>
     <div class="btns">
       <button data-preset="noon">☀ Midday at station</button>
       <button data-preset="dusk">🌇 Dusk grey line</button>
@@ -189,13 +197,7 @@ ol.steps li{margin:7px 0}
       <div class="row"><label>Ionosonde</label><select id="station"></select></div>
       <div id="liveTxt" class="muted small"></div>
     </div>
-    <div class="row"><label class="cb"><input type="checkbox" id="esOn"> Sporadic-E cloud</label></div>
-    <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num" style="width:68px" step="100" min="0" max="25000"> <span id="esUnit">km</span></div>
-    <div class="subhead">Optional F2 effects — each can be on or off</div>
-    <div class="opt"><label class="cb" title="Daytime F2 is denser in local winter than in summer at mid-latitudes"><input type="checkbox" id="waOn"> F2 winter anomaly</label>
-      <div class="muted small" id="waTxt"></div></div>
-    <div class="opt"><label class="cb" title="F layer lifted and held up for a few hours after sunset; strongest near the magnetic equator (TEP)"><input type="checkbox" id="pseOn"> Post-sunset enhancement</label>
-      <div class="muted small" id="pseTxt"></div></div>
+    <div class="row"><span class="muted small" id="effSum"></span></div>
   </section>
 
   <section>
@@ -203,8 +205,7 @@ ol.steps li{margin:7px 0}
     <div class="row"><label>Units</label><select id="units"><option value="metric">Metric (km)</option><option value="imp">Imperial (miles)</option></select></div>
     <div class="row"><label>View</label><select id="viewMode"><option value="globe">Globe cross-section</option><option value="flat">Unrolled: distance × height</option></select></div>
     <div class="row"><label>Height ×</label><input type="range" id="exag" min="1" max="10" step="0.5"><span id="exagTxt" style="width:34px"></span></div>
-    <div class="row"><label class="cb"><input type="checkbox" id="animOn"> Animate wave packets</label></div>
-    <div class="row"><label class="cb"><input type="checkbox" id="shadeOn"> Plasma-frequency shading</label></div>
+    <div class="row"><span class="muted small" id="dispSum"></span></div>
     <div class="row"><button id="fitBtn" class="wide">Re-fit view</button></div>
   </section>
 
@@ -230,6 +231,26 @@ ol.steps li{margin:7px 0}
   </div>
   <div id="pick"><canvas id="pickCv"></canvas><div id="pickInfo"></div><div id="pickZoom"><button id="pickIn" title="Zoom in">+</button><button id="pickOut" title="Zoom out">−</button><button id="pickHome" title="Whole world">⌂</button></div><div id="pickHint">Scroll = zoom · click and hold to drag = pan · double-click a grid square to put it in “Aim at” · press Map (or Esc) to close without choosing</div></div>
 </main>
+
+<div id="opts" role="dialog" aria-modal="true" aria-label="Options">
+ <div class="optbox">
+  <div class="helphead"><b>Options</b><span class="muted small" style="flex:1">Changes apply at once</span><button id="optClose" title="Close (Esc)">✕</button></div>
+  <div class="optbody">
+   <h3>Ionosphere effects</h3>
+    <div class="row"><label class="cb"><input type="checkbox" id="esOn"> Sporadic-E cloud</label></div>
+    <div class="row" id="esRow"><label>foEs MHz</label><input type="number" id="foEs" class="num s" step="0.5" min="1" max="30"> at <input type="number" id="esAt" class="num" style="width:68px" step="100" min="0" max="25000"> <span id="esUnit">km</span></div>
+    <div class="opt"><label class="cb" title="Daytime F2 is denser in local winter than in summer at mid-latitudes"><input type="checkbox" id="waOn"> F2 winter anomaly</label>
+      <div class="muted small" id="waTxt"></div></div>
+    <div class="opt"><label class="cb" title="F layer lifted and held up for a few hours after sunset; strongest near the magnetic equator (TEP)"><input type="checkbox" id="pseOn"> Post-sunset enhancement</label>
+      <div class="muted small" id="pseTxt"></div></div>
+   <h3>Display</h3>
+    <div class="row"><label class="cb"><input type="checkbox" id="animOn"> Animate wave packets</label></div>
+    <div class="row"><label class="cb"><input type="checkbox" id="shadeOn"> Plasma-frequency shading</label></div>
+    <div class="opt"><label class="cb" title="Draw the sun in the globe and unrolled views"><input type="checkbox" id="sunOn"> Show the sun</label>
+      <div class="muted small">The view is a slice through the Earth along your beam. The sun is drawn in the direction it lies from that slice, above the point on the slice where it is highest. Unless the sun is exactly in the plane of the slice, it is never straight overhead anywhere on it.</div></div>
+  </div>
+ </div>
+</div>
 
 <div id="help" role="dialog" aria-modal="true" aria-label="Help">
  <div class="helpbox">
@@ -432,11 +453,13 @@ The scale factor is limited to 0.25–3.5, so an obviously bad reading cannot di
 <dt>TX power, TX/RX ant dBi, Other loss</dt><dd>Inputs to the signal-strength estimate. Use the antenna gain at the take-off angle you are studying. Other loss covers feedline, polarisation mismatch and a fading margin.</dd>
 <dt>Mode</dt><dd>Sets the receiver bandwidth for the noise level and the copy thresholds (SSB, CW, FT8).</dd>
 <dt>RX noise</dt><dd>Man-made noise at the receiving end: city, residential, rural or quiet rural.</dd>
-<dt>UTC / UTC time / ▶ 24 h</dt><dd>Date and time used for the sun position. The slider moves through the day; Play steps 10 minutes at a time.</dd>
+<dt>UTC / UTC time / ▶ 24 h</dt><dd>Date and time used for the sun position, always in UTC. The slider moves through the day; Play steps 10 minutes at a time.</dd>
+<dt>Local</dt><dd>The same moment on this PC's clock and time zone, and the sun time at your station (12:00 = sun at its highest). The top bar shows the PC time as well.</dd>
 <dt>Midday, Midnight, Dawn / Dusk grey line</dt><dd>Jump to local solar noon, local midnight, sunrise or sunset at your station on the chosen date.</dd>
 <dt>Solar flux</dt><dd>10.7 cm solar flux index (SFI) — drives how strongly the layers are ionised.</dd>
 <dt>Kp index</dt><dd>Geomagnetic disturbance, 0 (quiet) to 9 (severe storm).</dd>
 <dt>foF2 from</dt><dd><i>Model</i>: from the sun and solar flux. <i>My values</i>: type foF2 and MUF(3000)F2 measured near you. <i>Live ionosonde</i>: downloads current values; pick the station in the list.</dd>
+<dt>⚙ Options (F2)</dt><dd>The on/off switches: Sporadic-E cloud, F2 winter anomaly, post-sunset enhancement, animation, plasma-frequency shading and the sun. The lines under Ionosphere and Display in the side panel list which ones are on.</dd>
 <dt>Sporadic-E cloud</dt><dd>Adds a thin, dense patch at about 105 km with the given foEs, centred the given distance along the path.</dd>
 <dt>F2 winter anomaly</dt><dd>Optional, on by default. Makes daytime F2 denser in local winter and weaker in summer at mid-latitudes, as observed. The line under it shows the size of the effect at your station today.</dd>
 <dt>Post-sunset enhancement</dt><dd>Optional, off by default, and independent of the winter anomaly. Lifts the F layer and holds foF2 up for a few hours after sunset — strong near the magnetic equator (TEP), mild at mid-latitudes. The line under it shows whether it is active at your station at the chosen time.</dd>
@@ -446,6 +469,7 @@ The scale factor is limited to 0.25–3.5, so an obviously bad reading cannot di
 <dt>World map (double-click)</dt><dd>Double-click the world map to swap it with the globe/unrolled view, so the map fills the main area. Double-click it again, or the small view, to swap back.</dd>
 <dt>Explanation panel (double-click)</dt><dd>Double-click the explanation panel (beside the world map) to swap it with the main view, so the ray details and tables get the big area. Double-click it again, or the small view, to swap back.</dd>
 <dt>Animate / Plasma-frequency shading / Re-fit view</dt><dd>Moving wave packets on the rays; colouring of electron density; reset zoom, pan and rotation.</dd>
+<dt>Show the sun</dt><dd>Draws the sun in the globe and unrolled views. Those views are a slice through the Earth along your beam, not a view from the sun, so the sun is drawn above the point on the slice where it is highest, with a dashed line down to that point. Your station is only in the middle of the daylit part when the beam points roughly east or west at local noon; aim north in winter and the station sits near the dark end, because the sun is lower toward the pole. If the sun is off the edge of a zoomed view an arrow points toward it.</dd>
 </dl>
 <h3>Terminology</h3>
 <dl class="dl">
@@ -503,7 +527,7 @@ The scale factor is limited to 0.25–3.5, so an obviously bad reading cannot di
 <li><b>Save it.</b> Type a name under <i>Saved setups</i> and press <b>Save</b>. The program reopens with your last saved setup.</li>
 </ol>
 <p class="tip"><b>Tips:</b> White ray dots are the wave packets travelling. Rays fade as they lose signal. The white line in the shading is where the electron density equals your frequency (vertical reflection level). A ray that keeps bouncing high without touching the ground is ducting — real, but usually shorter-lived on the air than shown here.</p>
-<p class="tip"><b>Keyboard:</b> F1 opens this help; Esc closes it.</p>
+<p class="tip"><b>Keyboard:</b> F1 opens this help, F2 opens Options; Esc closes them.</p>
 </div>
 
 <!-- ============================================================ 4 -->
@@ -731,7 +755,7 @@ const S = {
   f:14.2, el:10, rayMode:'fan', fanA:2, fanB:40, fanS:2, antH:35,
   time: Math.round(Date.now()/300000)*300000,
   sfi:150, kp:2, src:'model', mFoF2:8.5, mMUF:'', es:false, foEs:8, esAt:900,
-  view:'globe', exag:4, anim:true, shade:true, target:null,
+  view:'globe', exag:4, anim:true, shade:true, sun:true, target:null,
   pwr:100, gt:2.15, gr:2.15, xloss:6, mode:'ssb', noise:'res', units:'metric', wa:true, pse:false, station:'', mapBig:false, infoBig:false, collapsed:[]
 };
 let LIVE=null, CAL={label:'Model'}, RAYS=[], SEL=0, MSG='';
@@ -973,6 +997,14 @@ function bandOptions(){
   const o=document.createElement('option'); o.value=''; o.textContent='Custom'; b.appendChild(o);
 }
 function toUtcInput(ms){ return new Date(ms).toISOString().slice(0,16); }
+// The chosen UTC time shown in this computer's time zone, plus local solar time at the station.
+function pcTime(ms){ const d=new Date(ms);
+  let z=''; try{ z=d.toLocaleTimeString([], {timeZoneName:'short'}).split(' ').pop(); }catch(e){}
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}${z?' '+z:''}`; }
+function solarTime(ms){ const s=sunPos(ms); let t=12+(((S.tx.lon-s.lon)%360+540)%360-180)/15; t=(t%24+24)%24;
+  const m=Math.round(t*60)%1440; return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+function localTimeTxt(ms){ const d=new Date(ms);
+  return `${pcTime(ms)} on this PC, ${d.toLocaleDateString([], {month:'short', day:'numeric'})} · sun time at station ${solarTime(ms)}`; }
 function syncUI(){
   $('call').value=S.call; $('grid').value=S.grid;
   $('llTxt').textContent=`${S.tx.lat.toFixed(3)}°, ${S.tx.lon.toFixed(3)}° (${llToGrid(S.tx.lat,S.tx.lon).slice(0,6)})`;
@@ -990,7 +1022,12 @@ function syncUI(){
   $('mFoF2').value=S.mFoF2; $('mMUF').value=S.mMUF;
   $('esOn').checked=S.es; $('waOn').checked=!!S.wa; $('pseOn').checked=!!S.pse; $('foEs').value=S.foEs; $('esAt').value=Math.round(toU(S.esAt)); $('esUnit').textContent=UL(); $('units').value=S.units; $('esRow').style.display=S.es?'':'none';
   $('viewMode').value=S.view; $('exag').value=S.exag; $('exagTxt').textContent=S.exag+'×';
-  $('animOn').checked=S.anim; $('shadeOn').checked=S.shade;
+  $('animOn').checked=S.anim; $('shadeOn').checked=S.shade; $('sunOn').checked=!!S.sun;
+  $('locTxt').textContent=localTimeTxt(S.time);
+  const eff=[S.es&&`Sporadic-E (${S.foEs} MHz)`, S.wa&&'F2 winter anomaly', S.pse&&'post-sunset enhancement'].filter(Boolean);
+  $('effSum').textContent=`Effects on: ${eff.length?eff.join(', '):'none'} — change in ⚙ Options.`;
+  const dsp=[S.anim&&'animation', S.shade&&'shading', S.sun&&'sun'].filter(Boolean);
+  $('dispSum').textContent=`Showing: ${dsp.length?dsp.join(', '):'rays only'} — change in ⚙ Options.`;
   $('pwr').value=S.pwr; $('pwrTxt').textContent=`= ${(10*log10(Math.max(S.pwr,0.001)*1000)).toFixed(1)} dBm`;
   $('gt').value=S.gt; $('gr').value=S.gr; $('xloss').value=S.xloss; $('mode').value=S.mode; $('noise').value=S.noise;
   if (S.target) $('targetTxt').innerHTML=`Target ${S.target.name}: bearing ${S.target.az.toFixed(1)}°, distance ${fmtKm(S.target.dist)}`;
@@ -1049,6 +1086,7 @@ function wire(){
   bind('exag','input',e=>{S.exag=+e.target.value; refit(); update('draw');});
   bind('animOn','change',e=>{S.anim=e.target.checked; update('draw');});
   bind('shadeOn','change',e=>{S.shade=e.target.checked; update('draw');});
+  bind('sunOn','change',e=>{S.sun=e.target.checked; update('draw');});
   bind('fitBtn','click',()=>{refit(); update('draw');});
   for (const k of ['pwr','gt','gr','xloss']) bind(k,'change',e=>{ const v=parseFloat(e.target.value); if(isFinite(v)){ S[k]=k==='pwr'?Math.max(0.01,v):v; } update('draw'); });
   bind('mode','change',e=>{S.mode=e.target.value; update('draw');});
@@ -1259,6 +1297,7 @@ function renderGlobe(c){
     if (x<0||x>W||y<0||y>H || Math.abs(y-lastY)<11) continue; lastY=y;
     c.fillStyle='rgba(255,255,255,0.9)'; c.fillText(n,x,y+4);
     c.font='11px Segoe UI, sans-serif'; c.fillStyle='rgba(190,205,230,0.85)'; c.fillText(`${fo.toFixed(1)} MHz`,x-22,y+4); c.font='bold 12px Segoe UI, sans-serif'; }
+  if (S.sun) drawSunGlobe(c);
   drawRays(c); drawStation(c); drawTarget(c);
 }
 function renderFlat(c){
@@ -1281,6 +1320,7 @@ function renderFlat(c){
   const P0=ionoAt(0); c.textAlign='left'; c.font='bold 12px Segoe UI, sans-serif';
   for (const [n,h,fo] of [['D',78,P0.foD],['E',110,P0.foE],['F1',195,P0.foF1],['F2',P0.hm,P0.foF2]]){
     if(fo<0.1) continue; const [x,y]=fxy(0,h); c.fillStyle='rgba(255,255,255,0.85)'; c.fillText(`${n}  ${fo.toFixed(1)} MHz`,Math.max(66,x+6),y-4); }
+  if (S.sun) drawSunFlat(c);
   drawRays(c); drawStation(c); drawTarget(c);
 }
 function drawRays(c){
@@ -1320,6 +1360,70 @@ function drawStation(c){
   c.fillStyle='#ff6b6b'; c.beginPath(); c.arc(x2,y2,4,0,2*Math.PI); c.fill();
   c.font='bold 12px Segoe UI, sans-serif'; c.textAlign='left'; c.fillStyle='#fff';
   c.fillText(S.call||'TX', x2+7, y2-4);
+}
+// Sun relative to the slice: the slice is the great circle through the station
+// along the beam. th = angle along the slice (from the station, + = along the beam)
+// of the point where the sun is highest; chiMin = its solar zenith angle there.
+function sunOnSlice(){
+  const s=G?G.sun:sunPos(S.time), v=(la,lo)=>[Math.cos(la*D2R)*Math.cos(lo*D2R),Math.cos(la*D2R)*Math.sin(lo*D2R),Math.sin(la*D2R)];
+  const sv=v(s.dec,s.lon), u=v(S.tx.lat,S.tx.lon), p=S.tx.lat*D2R, l=S.tx.lon*D2R, az=S.az*D2R;
+  const t=[Math.cos(az)*(-Math.sin(p)*Math.cos(l))-Math.sin(az)*Math.sin(l), Math.cos(az)*(-Math.sin(p)*Math.sin(l))+Math.sin(az)*Math.cos(l), Math.cos(az)*Math.cos(p)];
+  const a=sv[0]*u[0]+sv[1]*u[1]+sv[2]*u[2], b=sv[0]*t[0]+sv[1]*t[1]+sv[2]*t[2], len=Math.hypot(a,b);
+  return {th:Math.atan2(b,a)*R2D, len, chiMin:Math.acos(Math.min(1,len))*R2D};
+}
+function sunLabel(ss){ const d=Math.abs(ss.th)*D2R*RE;
+  if (ss.chiMin>90) return 'Sun: below the horizon all along this path';
+  const where=d<150?'over your station':`${Lf(d)} ${ss.th>=0?'ahead':'behind you'}`;
+  return `Sun: highest ${where}, ${(90-ss.chiMin).toFixed(0)}° up`; }
+function drawSunIcon(c,x,y,dim){
+  c.save(); c.globalAlpha=dim?0.5:1;
+  const g=c.createRadialGradient(x,y,2,x,y,26); g.addColorStop(0,'rgba(255,220,90,0.75)'); g.addColorStop(1,'rgba(255,200,60,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(x,y,26,0,2*Math.PI); c.fill();
+  c.fillStyle='#ffd84a'; c.beginPath(); c.arc(x,y,9,0,2*Math.PI); c.fill();
+  c.strokeStyle='#ffd84a'; c.lineWidth=2; c.lineCap='round';
+  for (let k=0;k<8;k++){ const a=k*Math.PI/4; c.beginPath(); c.moveTo(x+Math.cos(a)*12,y+Math.sin(a)*12); c.lineTo(x+Math.cos(a)*17,y+Math.sin(a)*17); c.stroke(); }
+  c.restore();
+}
+// side: 'r' text right of the icon, 'l' left of it, 'a' above, 'b' below.
+function sunText(c,x,y,txt,side){
+  c.font='bold 12px Segoe UI, sans-serif'; const w=c.measureText(txt).width;
+  let tx, ty=y+4;
+  if (side==='a'||side==='b'){ tx=x-w/2; ty=side==='a'?y-28:y+36; }
+  else { tx=side==='l'?x-24-w:x+24; if (tx+w>W-6) tx=x-24-w; if (tx<6) tx=x+24; }
+  tx=clamp(tx,6,W-w-6); ty=clamp(ty,16,H-6);
+  c.fillStyle='rgba(5,9,20,0.6)'; c.fillRect(tx-3,ty-12,w+6,16); c.fillStyle='#ffe08a'; c.textAlign='left'; c.fillText(txt,tx,ty);
+}
+// Keep a point inside the canvas: if (x,y) is outside, move it toward the canvas centre onto the inset edge.
+// The box leaves room at the bottom for the hint line.
+function clampToView(x,y,m){ const mb=m+40, cx=W/2, cy=(m+H-mb)/2, hw=W/2-m, hh=(H-mb-m)/2, dx=x-cx, dy=y-cy;
+  const sx=dx?hw/Math.abs(dx):1e9, sy=dy?hh/Math.abs(dy):1e9, k=Math.min(1,sx,sy);
+  return [cx+dx*k, cy+dy*k, k<1]; }
+const ARROWS=['→','↘','↓','↙','←','↖','↑','↗'];
+function arrowFor(dx,dy){ return ARROWS[((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8]; }
+function drawSunGlobe(c){
+  const ss=sunOnSlice(); if (ss.len<0.02) return;
+  const a=ss.th*D2R+V.rot, ux=Math.sin(a), uy=-Math.cos(a);
+  const [gx0,gy0]=gx(ss.th,0), rs=(RE+900*S.exag)*V.sc+40;
+  const [x,y,clipped]=clampToView(V.cx+rs*ux, V.cy+rs*uy, 30), arrow=arrowFor(V.cx+rs*ux-x, V.cy+rs*uy-y);
+  const dim=ss.chiMin>90;
+  c.save(); c.setLineDash([4,6]); c.strokeStyle=dim?'rgba(255,216,74,0.25)':'rgba(255,216,74,0.55)'; c.lineWidth=1.2;
+  c.beginPath(); c.moveTo(gx0,gy0); c.lineTo(x,y); c.stroke(); c.setLineDash([]);
+  if (gx0>-5&&gx0<W+5&&gy0>-5&&gy0<H+5){ c.fillStyle='#ffd84a'; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.arc(gx0,gy0,4,0,2*Math.PI); c.fill(); c.stroke(); }
+  c.restore();
+  drawSunIcon(c,x,y,dim);
+  const ox=x-V.cx, oy=y-V.cy, side=Math.abs(ox)>=Math.abs(oy)*0.6?(ox<0?'l':'r'):(oy<0?'a':'b');
+  sunText(c,x,y,(clipped?arrow+' ':'')+sunLabel(ss),side);
+}
+function drawSunFlat(c){
+  const ss=sunOnSlice(); if (ss.len<0.02) return;
+  const dim=ss.chiMin>90, y=Math.max(30,V.oy-1000*V.sy+30);
+  let best=null; for (const th of [ss.th,ss.th+360,ss.th-360].sort((a,b)=>Math.abs(a)-Math.abs(b))){
+    const [x]=fxy(Math.abs(th*D2R*RE)<150?0:th,0); if (x>=V.ox-1 && x<=W-10) { best=[x,th]; break; } }
+  if (best){ const [x]=best;
+    c.save(); c.setLineDash([4,6]); c.strokeStyle=dim?'rgba(255,216,74,0.25)':'rgba(255,216,74,0.55)'; c.lineWidth=1.2;
+    c.beginPath(); c.moveTo(x,y+18); c.lineTo(x,V.oy); c.stroke(); c.setLineDash([]); c.restore();
+    drawSunIcon(c,x,y,dim); sunText(c,x,y,sunLabel(ss),'r'); }
+  else { const right=ss.th>=0, x=right?W-30:V.ox+30; drawSunIcon(c,x,y,dim); sunText(c,x,y,(right?'→ ':'← ')+sunLabel(ss),right?'l':'r'); }
 }
 function drawTarget(c){
   if (!S.target) return;
@@ -1539,13 +1643,13 @@ function renderInfo(){
     else $('pseTxt').textContent='Off — normal evening decay.'; }
   const r=RAYS[SEL];
   $('topbar').innerHTML=
-    `<span class="chip">UTC <b>${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,16)}</b></span>`+
+    `<span class="chip">UTC <b>${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,16)}</b></span>`+`<span class="chip" title="The same moment on this PC's clock">Local <b>${pcTime(S.time)}</b></span>`+
     `<span class="chip">${rgTxt}</span>`+
     `<span class="chip">foF2 <b>${P0.foF2.toFixed(1)}</b> MHz</span>`+
     `<span class="chip">MUF(3000) <b>${muf3000.toFixed(1)}</b> MHz</span>`+
     `<span class="chip">SFI <b>${S.sfi}</b> · SSN ${Math.round(ssnFromSfi(S.sfi))}</span>`+
     `<span class="chip">Kp <b>${S.kp}</b></span>`+
-    `<span class="chip">${S.f} MHz · az ${S.az.toFixed(0)}°</span>`+`<button class="helpbtn" onclick="openHelp()" title="Help (F1)">? Help</button>`;
+    `<span class="chip">${S.f} MHz · az ${S.az.toFixed(0)}°</span>`+`<span class="hbtns"><button onclick="openOpts()" title="On/off options (F2)">⚙ Options</button><button onclick="openHelp()" title="Help (F1)">? Help</button></span>`;
   let h='';
   if (MSG) h+=`<div class="msg">${MSG}</div>`;
   h+=`<h3>Ionosphere</h3><div class="muted small" style="margin-bottom:4px">${CAL.label}</div>`;
@@ -1589,7 +1693,7 @@ function renderInfo(){
    Saved setups (files in the "settings" folder beside the program)
    ===================================================================== */
 const SAVE_KEYS=['call','grid','az','f','el','rayMode','fanA','fanB','fanS','antH','time','sfi','kp','src','mFoF2','mMUF',
-  'es','foEs','esAt','view','exag','anim','shade','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig','infoBig','collapsed'];
+  'es','foEs','esAt','view','exag','anim','shade','sun','target','pwr','gt','gr','xloss','mode','noise','units','wa','pse','station','mapBig','infoBig','collapsed'];
 let SETUPS={names:[],last:'',dir:''};
 const setTxt=t=>{ $('setTxt').textContent=t; };
 function snapshot(){
@@ -1692,9 +1796,14 @@ function openHelp(t){ $('help').classList.add('open'); if(t) helpTab(t); }
 function closeHelp(){ $('help').classList.remove('open'); }
 document.querySelectorAll('.helptabs button').forEach(b=>b.addEventListener('click',()=>helpTab(b.dataset.ht)));
 $('helpBtn').addEventListener('click',()=>openHelp());
+function openOpts(){ $('opts').classList.add('open'); }
+function closeOpts(){ $('opts').classList.remove('open'); }
+$('optBtn').addEventListener('click',openOpts);
+$('optClose').addEventListener('click',closeOpts);
+$('opts').addEventListener('click',e=>{ if(e.target.id==='opts') closeOpts(); });
 $('helpClose').addEventListener('click',closeHelp);
 $('help').addEventListener('click',e=>{ if(e.target.id==='help') closeHelp(); });
-window.addEventListener('keydown',e=>{ if(e.key==='F1'){ e.preventDefault(); openHelp(); } else if(e.key==='Escape') closeHelp(); });
+window.addEventListener('keydown',e=>{ if(e.key==='F1'){ e.preventDefault(); openHelp(); } else if(e.key==='F2'){ e.preventDefault(); $('opts').classList.contains('open')?closeOpts():openOpts(); } else if(e.key==='Escape'){ if($('help').classList.contains('open')) closeHelp(); else closeOpts(); } });
 helpTab('calc');
 /* =====================================================================
    "Aim at" Map picker: zoomable world map with the Maidenhead grid
@@ -1886,7 +1995,7 @@ $('pickOut').addEventListener('click',()=>pkZoomAt(0.5,PK.W/2,PK.H/2));
 $('pickHome').addEventListener('click',pkHome);
 $('pickZoom').addEventListener('dblclick',e=>e.stopPropagation());
 $('mapPickBtn').addEventListener('click',()=>{ PK.open?pkClose():pkOpen(); });
-window.addEventListener('keydown',e=>{ if (e.key==='Escape' && PK.open && !$('help').classList.contains('open')) pkClose(); },true);
+window.addEventListener('keydown',e=>{ if (e.key==='Escape' && PK.open && !$('help').classList.contains('open') && !$('opts').classList.contains('open')) pkClose(); },true);
 { const ro=new ResizeObserver(()=>{ if (PK.open) pkPlace(); }); ['main','viewWrap','results'].forEach(id=>ro.observe($(id))); }
 
 /* =====================================================================
