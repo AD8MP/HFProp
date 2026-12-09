@@ -30,6 +30,8 @@ CONTROLS
                the trash button deletes it. The program always opens with the setup you
                saved last. Setups that use live ionosonde data refresh it on loading.
   Station      Grid square (or lat,lon), beam azimuth, and "Aim at" a grid to set the bearing.
+               The Map button beside "Aim at" opens a zoomable world map with
+               the Maidenhead grid: double-click a square to aim at it.
   Signal       Band / frequency, take-off angle, ray mode:
                  Fan    - a spread of take-off angles at one frequency
                  Single - one ray
